@@ -78,6 +78,8 @@ try{const raw=localStorage.getItem(SKEY),d=JSON.parse(raw||'{}');Object.assign(p
 if(!Array.isArray(prog.own))prog.own=[0];
 if(prog.sisPack)for(const i of[5,6])if(!prog.own.includes(i))prog.own.push(i);
 prog.gifts=prog.gifts||0;
+// DEV MODE switched on the old way (5 taps on the title) is switched off; only a PIN entry sets devV=2
+if(prog.dev&&prog.devV!==2){prog.dev=false;try{localStorage.setItem(SKEY,JSON.stringify(prog))}catch(e){}}
 const owned=i=>i==0||prog.own.includes(i);
 if(!PAL[prog.palette]||!owned(prog.palette))prog.palette=0;
 const eventOn=()=>{const n=Date.now();return n>=EV_START&&n<EV_END};
@@ -432,7 +434,7 @@ const PIN_HASH=1950850666,PIN_LEN=6,HOLD=3;let holdT=-1,pinIn='',pinErr=0,pinFai
 const fnv=s=>{let h=0x811c9dc5;for(const c of new TextEncoder().encode(s)){h^=c;h=Math.imul(h,0x01000193)>>>0}return h};
 function holdDone(){holdT=-1;if(prog.dev){prog.dev=false;save();SFX.click();vib(30);return}pinIn='';pinErr=0;state='pin'}
 function pinKey(k){if(Date.now()<pinLock)return;if(k=='C'){pinIn=pinIn.slice(0,-1);return}if(k=='OK'||pinIn.length>=PIN_LEN)return;pinIn+=k;
- if(pinIn.length==PIN_LEN){if(fnv('cw:'+pinIn+':dev')===PIN_HASH){prog.dev=true;pinFails=0;save();SFX.buy();vib([30,40,30]);state='main'}
+ if(pinIn.length==PIN_LEN){if(fnv('cw:'+pinIn+':dev')===PIN_HASH){prog.dev=true;prog.devV=2;pinFails=0;save();SFX.buy();vib([30,40,30]);state='main'}
   else{pinFails++;pinErr=.5;vib([60,40,60]);SFX.hurt();pinIn='';if(pinFails>=5){pinFails=0;pinLock=Date.now()+60000}}}}
 function drawPin(){background();ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);const y=MY+150,lock=Date.now()<pinLock;
  back('main');text('DEVELOPER',30,W/2,y,YELLOW);label(lock?`Too many tries · wait ${Math.ceil((pinLock-Date.now())/1000)}s`:pinErr>0?'Wrong PIN':'Enter PIN',19,W/2,y+42,lock||pinErr>0?RED:GREY,true);
