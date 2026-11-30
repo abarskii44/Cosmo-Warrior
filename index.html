@@ -34,10 +34,17 @@ const cv=document.getElementById('c'),bgcv=document.getElementById('bg'),wrap=do
 let S=1,OX=0,OY=0,DPR=1;
 const TAU=Math.PI*2,PS=0.5625;
 const WHITE='#ebf3ff',GREY='#8799b4',BLUE='#37aeff',CYAN='#4aebff',RED='#ff4b58',GREEN='#4beb91',YELLOW='#ffd54b',ORANGE='#ff8f37',VIOLET='#d287ff';
-const PAL=[{n:'AZURE',b:'#3782dc',d:'#122d5c'},{n:'CRIMSON',b:'#d23a46',d:'#521421'},{n:'EMERALD',b:'#2daf7d',d:'#0e443a'},{n:'GOLD',b:'#dca530',d:'#583710'},{n:'VIOLET',b:'#9155dc',d:'#341b5c'},
+// price: credits · sis: sold as the KRISTINA+VERONIKA bundle · event: winter limited · reward: unlocked by beating OMEGA
+// New ships are always appended to the end so saved indices stay valid; HORD is the order shown in the hangar
+const PAL=[{n:'AZURE',b:'#3782dc',d:'#122d5c'},{n:'CRIMSON',b:'#d23a46',d:'#521421',price:500},{n:'EMERALD',b:'#2daf7d',d:'#0e443a',price:1000},{n:'GOLD',b:'#dca530',d:'#583710',price:1800},{n:'VIOLET',b:'#9155dc',d:'#341b5c',price:2600},
  {n:'KRISTINA',sub:'Sis Special Edition',sis:true,b:'#ff6fae',d:'#6e1230',glass:'#ffd0e6',eng:'#ff8fc8',flame:'#9b1b42',hearts:['#6e1230','#fff0f5']},
- {n:'VERONIKA',sub:'Sis Special Edition',sis:true,b:'#111116',d:'#5a0f28',edge:'#f4f4f8',glass:'#ffe3ee',eng:'#8a1538',flame:'#d81b60',gun:'#e8b4b8',tip:'#fff0f5',gun2:'#c9868f',tip2:'#ffd6e0',hearts:['#8a1538','#ffb3c7']}];
-const SIS_PRICE=2500;
+ {n:'VERONIKA',sub:'Sis Special Edition',sis:true,b:'#111116',d:'#5a0f28',edge:'#f4f4f8',glass:'#ffe3ee',eng:'#8a1538',flame:'#d81b60',gun:'#e8b4b8',tip:'#fff0f5',gun2:'#c9868f',tip2:'#ffd6e0',hearts:['#8a1538','#ffb3c7']},
+ {n:'NEBULA',sub:'Rare',b:'#1fb5c9',d:'#5a1d7a',glass:'#ffb0f0',eng:'#ff5ad8',flame:'#ff7ae0',gun2:'#3fe0f0',tip2:'#ffffff',tip:'#ff9af0',price:4000},
+ {n:'NOEL',sub:'Winter Limited Edition',event:true,b:'#eef3fa',d:'#c8202e',glass:'#8fe3b4',eng:'#ffd54b',flame:'#fff3c8',gun:'#d22a36',tip:'#ffd54b',gun2:'#2e9a5a',tip2:'#ffffff',flakes:'#5fc4ec'},
+ {n:'OMEGA SLAYER',sub:'Legendary · beat OMEGA',reward:true,b:'#22080d',d:'#7a0f1c',edge:'#ff4a56',glass:'#ffc0c0',eng:'#ff3a4a',flame:'#ff8a3a',gun:'#ffd54b',tip:'#ffffff',gun2:'#ffd54b',tip2:'#ff3a4a'}];
+const SIS_PRICE=2500,NOEL=8,SLAYER=9,HORD=[0,1,2,3,4,7,8,5,6,9];
+// Winter event: gifts drop from enemies; collect GIFT_GOAL to get NOEL free, or buy it. Gone after the event ends.
+const EV_START=new Date(2026,10,30),EV_END=new Date(2027,0,11),GIFT_GOAL=30,NOEL_PRICE=3500;
 
 // ---------- the 10 sectors ----------
 // sky: top/bottom gradient · neb: nebula colours · deco: background scene · bt: boss type
@@ -65,11 +72,47 @@ const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 // ---------- save ----------
 const SKEY='cosmo_warrior_v1';
 let prog={unlocked:0,best:0,palette:0,credits:0,sound:true,music:true,up:{fire:0,dmg:0,hull:0,beam:0}};
-try{const d=JSON.parse(localStorage.getItem(SKEY)||'{}');Object.assign(prog,d);prog.up=Object.assign({fire:0,dmg:0,hull:0,beam:0},d.up||{})}catch(e){}
-if(!PAL[prog.palette]||(PAL[prog.palette].sis&&!prog.sisPack))prog.palette=0;
+try{const raw=localStorage.getItem(SKEY),d=JSON.parse(raw||'{}');Object.assign(prog,d);prog.up=Object.assign({fire:0,dmg:0,hull:0,beam:0},d.up||{});
+ // older saves had every classic ship for free: keep the one the player is flying so nobody loses their ship
+ if(!Array.isArray(d.own)){prog.own=[0];if(raw&&d.palette>0&&d.palette<5)prog.own.push(d.palette)}}catch(e){}
+if(!Array.isArray(prog.own))prog.own=[0];
+if(prog.sisPack)for(const i of[5,6])if(!prog.own.includes(i))prog.own.push(i);
+prog.gifts=prog.gifts||0;
+const owned=i=>i==0||prog.own.includes(i);
+if(!PAL[prog.palette]||!owned(prog.palette))prog.palette=0;
+const eventOn=()=>{const n=Date.now();return n>=EV_START&&n<EV_END};
+const give=i=>{if(!prog.own.includes(i))prog.own.push(i)};
 // Developer mode has unlimited credits: purchases cost nothing
 const canAfford=c=>prog.dev||prog.credits>=c,spend=c=>{if(!prog.dev)prog.credits-=c};
 const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(prog))}catch(e){}};
+
+// ---------- daily login streak + 3 daily missions (reset at local midnight) ----------
+const LOGIN=[50,80,120,160,220,300,500];
+const dayKey=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+// t: what is counted · n: [easy,hard] targets · r: [easy,hard] rewards · d: text ({n} = target)
+const QPOOL=[
+ {t:'kills',n:[60,140],r:[120,240],d:'Destroy {n} enemies'},
+ {t:'boss',n:[1,3],r:[180,380],d:'Defeat {n} boss|Defeat {n} bosses'},
+ {t:'nova',n:[2,4],r:[120,220],d:'Use nova {n} times'},
+ {t:'beam',n:[8,16],r:[100,200],d:'Fire the beam {n} times'},
+ {t:'pick',n:[5,10],r:[110,210],d:'Collect {n} power-ups'},
+ {t:'ram',n:[3,6],r:[140,260],d:'Side-ram {n} enemies'},
+ {t:'score',n:[8000,16000],r:[150,300],d:'Score {n} in one run'},
+ {t:'earn',n:[400,900],r:[120,240],d:'Earn {n} ◆ from runs'},
+ {t:'sand',n:[120,240],r:[130,250],d:'Survive {n}s in sandbox'},
+ {t:'flaw',n:[1,2],r:[220,420],d:'Clear {n} sector without a hit|Clear {n} sectors without a hit'}];
+function ensureDaily(){const k=dayKey();if(prog.daily&&prog.daily.day===k)return;
+ const r=seeded([...k].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)),pool=QPOOL.slice(),q=[];
+ for(let i=0;i<3;i++){const Q=pool.splice(Math.floor(r()*pool.length),1)[0],h=i==2?1:0;q.push({t:Q.t,n:Q.n[h],r:Q.r[h],p:0,c:false})}
+ prog.daily={day:k,q};save()}
+const qText=x=>{const Q=QPOOL.find(o=>o.t==x.t),v=Q.d.split('|');return(x.n==1||!v[1]?v[0]:v[1]).replace('{n}',x.n)};
+// count progress; 'score' keeps the best single value instead of adding up
+function quest(t,v=1){if(!prog.daily)return;for(const x of prog.daily.q){if(x.t!=t||x.p>=x.n)continue;x.p=t=='score'?Math.max(x.p,v):x.p+v;
+ if(x.p>=x.n){x.p=x.n;if(state=='playing')say('MISSION COMPLETE',1.6,qText(x));SFX.pick()}}}
+const loginReady=()=>prog.loginDay!==dayKey();
+const loginNext=()=>prog.loginLast===dayKey(-1)?(prog.streak||0)%7+1:1;   // day 1..7 of the streak
+function claimLogin(){if(!loginReady())return;const d=loginNext();prog.streak=d;prog.loginLast=dayKey();prog.loginDay=dayKey();prog.credits+=LOGIN[d-1];save();SFX.buy();vib([30,40,30])}
+const dailyBadge=()=>{ensureDaily();return loginReady()||prog.daily.q.some(x=>x.p>=x.n&&!x.c)};
 
 // ---------- sound (synthesized, no files) ----------
 let AC=null,master=null,noiseBuf=null,musicGain=null,bassF=null;
@@ -130,6 +173,8 @@ function fp(pts,col,cx,cy,s=1,dir=1){path(pts,cx,cy,s,dir);ctx.fillStyle=col;ctx
 function circ(x,y,r,col){ctx.beginPath();ctx.arc(x,y,Math.max(1,r),0,TAU);ctx.fillStyle=col;ctx.fill()}
 function ring(x,y,r,col,w){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}
 function line(x1,y1,x2,y2,col,w){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke()}
+function flake(cx,cy,r,col,w){for(let i=0;i<3;i++){const a=i*Math.PI/3+Math.PI/2,dx=Math.cos(a)*r,dy=Math.sin(a)*r;line(cx-dx,cy-dy,cx+dx,cy+dy,col,w);
+ for(const k of[-1,1]){const bx=cx+dx*.55*k,by=cy+dy*.55*k,b=r*.35;for(const t of[-.6,.6]){const aa=a+(k>0?Math.PI:0)+t;line(bx,by,bx+Math.cos(aa)*b,by+Math.sin(aa)*b,col,w*.8)}}}}
 function heart(cx,cy,r,col){ctx.beginPath();ctx.moveTo(cx,cy+r*.9);ctx.bezierCurveTo(cx-r*1.6,cy-r*.2,cx-r*.6,cy-r*1.3,cx,cy-r*.45);ctx.bezierCurveTo(cx+r*.6,cy-r*1.3,cx+r*1.6,cy-r*.2,cx,cy+r*.9);ctx.fillStyle=col;ctx.fill()}
 function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
 // glow: one pre-rendered soft sprite per colour, reused every frame (building gradients each frame was the main FPS cost)
@@ -154,6 +199,7 @@ function drawPlayer(cx,cy,pi,s,engine){
  for(const x of[-57,57]){line(cx+x*s,cy-25*s,cx+x*s,cy+6*s,p.gun||'#96b1cd',Math.max(2,4*s));circ(cx+x*s,cy-26*s,Math.max(2,3*s),p.tip||CYAN)}
  for(const x of[-23,23]){line(cx+x*s,cy-24*s,cx+x*s,cy+8*s,p.gun2||'#af76ff',Math.max(2,4*s));circ(cx+x*s,cy-25*s,Math.max(2,3*s),p.tip2||VIOLET)}
  if(p.hearts)for(const x of[-44,44]){heart(cx+x*s,cy-4*s,7.5*s,p.hearts[1]);heart(cx+x*s,cy-4*s,5.5*s,p.hearts[0])}
+ if(p.flakes)for(const x of[-44,44])flake(cx+x*s,cy-3*s,8*s,p.flakes,Math.max(1,1.8*s));
  for(const[x,r]of[[-46,8],[0,10],[46,8]]){circ(cx+x*s,cy+24*s,(r+2)*s,edge);circ(cx+x*s,cy+24*s,r*s,p.eng||'#41b9f0');if(engine)line(cx+x*s,cy+30*s,cx+x*s,cy+rand(37,49)*s,p.flame||'#50cdff',Math.max(1,3*s))}
 }
 function drawEnemy(e){
@@ -259,7 +305,7 @@ class Player{constructor(hard){const u=prog.up;this.x=W/2;this.y=H-150;this.spee
   this.pt=Math.max(0,this.pt-dt);this.bt=Math.max(0,this.bt-dt);this.bcd=Math.max(0,this.bcd-dt);this.inv=Math.max(0,this.inv-dt);this.slow=Math.max(0,this.slow-dt);this.shield=Math.max(0,this.shield-dt)}
  shoot(){if(this.pt>0)return;this.pt=this.rate;const gx=57*PS,gy=30*PS;
   lasers.push(new Laser(this.x-gx,this.y-gy,-690,CYAN,'74,235,255',true,this.dmg),new Laser(this.x+gx,this.y-gy,-690,CYAN,'74,235,255',true,this.dmg))}
- beam(){if(this.bcd>0||this.bt>0)return;this.bt=2.4;this.bcd=this.bmax;vib(40);SFX.beam()}
+ beam(){if(this.bcd>0||this.bt>0)return;quest('beam');this.bt=2.4;this.bcd=this.bmax;vib(40);SFX.beam()}
  hit(d){if(this.inv>0)return false;if(this.shield>0){this.inv=.25;boom(this.x,this.y-20,6,CYAN);SFX.block();return false}this.hp-=d;this.inv=.75;return true}
  draw(){if(this.shield>0&&(this.shield>1.5||Math.floor(this.shield*8)%2)){glow(this.x,this.y,22,'74,235,255',.18);ring(this.x,this.y,54+Math.sin(elapsed*6)*2,'rgba(74,235,255,.85)',3);ring(this.x,this.y,48,'rgba(74,235,255,.3)',6)}
   if(this.inv>0&&Math.floor(this.inv*12)%2)return;
@@ -359,9 +405,11 @@ class Particle{constructor(x,y,c){this.x=x;this.y=y;const a=Math.random()*TAU,s=
  update(dt){this.x+=this.vx*dt;this.y+=this.vy*dt;this.vx*=.98;this.vy*=.98;this.life-=dt}draw(){if(this.life>0)circ(this.x,this.y,this.life*5,this.c)}}
 
 class Pickup{constructor(x,y,kind){this.ax=x;this.x=x;this.y=y;this.kind=kind;this.ph=Math.random()*TAU}
- update(dt){this.ph+=dt*3.2;this.y+=115*dt;if(this.kind=='nova'&&player&&Math.hypot(player.x-this.x,player.y-this.y)<170){this.ax+=(player.x-this.ax)*Math.min(1,dt*4);this.y+=(player.y-this.y)*Math.min(1,dt*4)}this.x=this.ax+Math.sin(this.ph)*11}box(){return{x:this.x,y:this.y,w:30,h:30}}
+ update(dt){this.ph+=dt*3.2;this.y+=115*dt;if((this.kind=='nova'||this.kind=='gift')&&player&&Math.hypot(player.x-this.x,player.y-this.y)<170){this.ax+=(player.x-this.ax)*Math.min(1,dt*4);this.y+=(player.y-this.y)*Math.min(1,dt*4)}this.x=this.ax+Math.sin(this.ph)*11}box(){return{x:this.x,y:this.y,w:30,h:30}}
  draw(){const x=this.x,y=this.y;
-  if(this.kind=='shield'){glow(x,y,8,'74,235,255');fp(regular(6,15,Math.PI/6),'#0c3a4a',x,y);path(regular(6,15,Math.PI/6),x,y,1);ctx.strokeStyle=CYAN;ctx.lineWidth=2;ctx.stroke();
+  if(this.kind=='gift'){glow(x,y,9,'255,80,90',.6);rr(x-14,y-10,28,24,4);ctx.fillStyle='#d8202e';ctx.fill();rr(x-16,y-15,32,8,3);ctx.fillStyle='#ff3a4a';ctx.fill();
+   ctx.fillStyle=YELLOW;ctx.fillRect(x-3,y-15,6,29);circ(x-6,y-18,5,YELLOW);circ(x+6,y-18,5,YELLOW);circ(x,y-16,3,'#fff3c8')}
+  else if(this.kind=='shield'){glow(x,y,8,'74,235,255');fp(regular(6,15,Math.PI/6),'#0c3a4a',x,y);path(regular(6,15,Math.PI/6),x,y,1);ctx.strokeStyle=CYAN;ctx.lineWidth=2;ctx.stroke();
    fp([[0,-9],[8,-5],[7,4],[0,10],[-7,4],[-8,-5]],WHITE,x,y)}
   else if(this.kind=='nova'){glow(x,y,10,'255,143,55',.7);for(let i=0;i<8;i++){const a=this.ph*.6+i*TAU/8,r=i%2?11:18;line(x,y,x+Math.cos(a)*r,y+Math.sin(a)*r,i%2?YELLOW:ORANGE,3)}circ(x,y,7,'#fff3c8')}
   else if(this.kind=='repair'){glow(x,y,7,'75,235,145');circ(x,y,14,'#195a3e');ring(x,y,14,GREEN,2);ctx.fillStyle=WHITE;ctx.fillRect(x-3,y-9,6,18);ctx.fillRect(x-9,y-3,18,6)}
@@ -369,7 +417,7 @@ class Pickup{constructor(x,y,kind){this.ax=x;this.x=x;this.y=y;this.kind=kind;th
    ctx.beginPath();ctx.moveTo(x+3,y-8);ctx.lineTo(x-4,y+1);ctx.lineTo(x+3,y+1);ctx.lineTo(x-3,y+9);ctx.strokeStyle=WHITE;ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.stroke()}}}
 
 // ---------- game state ----------
-let state='main',mode='normal',loc=0,player=null,enemies=[],boss=null,lasers=[],pickups=[],parts=[],score=0,kills=0,spawnT=0,elapsed=0,shake=0,msg='',msg2='',msgT=0,earned=0,awarded=0;
+let state='main',mode='normal',loc=0,player=null,enemies=[],boss=null,lasers=[],pickups=[],parts=[],score=0,kills=0,spawnT=0,elapsed=0,shake=0,msg='',msg2='',msgT=0,earned=0,awarded=0,tookHit=false;
 // Anti-camping: if the ship stays in one spot too long, an asteroid is aimed at that spot.
 let bnd={hold:0,ax:0,ay:0,x:300,warn:0,ast:null,cd:0};
 let stars=[];const K={};let btns=[],drag=null,lastTap=0;
@@ -382,31 +430,36 @@ function skipToBoss(){if(boss||mode=='sandbox')return;kills=Math.max(kills,LOC[l
 function devTap(){const now=performance.now();devTaps=now-devT<700?devTaps+1:1;devT=now;if(devTaps>=5){devTaps=0;prog.dev=!prog.dev;save();SFX.buy();vib([30,40,30])}}
 
 function resetRound(){enemies=[];boss=null;lasers=[];pending=[];pickups=[];parts=[];kills=0;spawnT=.4;elapsed=0;shake=0;bnd={hold:0,ax:W/2,ay:H-150,x:W/2,warn:0,ast:null,cd:1.5}}
-function startGame(l,carry=false){loc=l;resetRound();
+function startGame(l,carry=false){loc=l;resetRound();tookHit=false;ensureDaily();
  if(!carry){score=0;awarded=0;player=new Player(mode=='hardcore')}else{player.x=W/2;player.y=H-150;player.bcd=0;player.bt=0;player.slow=0;player.hp=Math.min(player.max,player.hp+2)}
  say(mode=='sandbox'?`SANDBOX · ${LOC[l].n}`:`SECTOR ${l+1}: ${LOC[l].n}`,2.6,mode=='sandbox'?`Enemies from sectors 1–${maxOpen()+1}`:LOC[l].sub);state='playing'}
-function award(){earned=Math.floor((score-awarded)/10);awarded=score;prog.credits+=earned;prog.best=Math.max(prog.best,score);save()}
+function award(){earned=Math.floor((score-awarded)/10);awarded=score;prog.credits+=earned;prog.best=Math.max(prog.best,score);quest('earn',earned);quest('score',score);save()}
 function boom(x,y,n=15,c=ORANGE){for(let i=0;i<n;i++)parts.push(new Particle(x,y,pick([c,YELLOW,RED])))}
 function dmgEnemy(e,d){if(e===boss&&(e.sh>0||e.inv||!e.entered))return false;e.hp-=d;e.fl=.08;if(e.hp<=0){boom(e.x,e.y,e===boss?60:15);return true}return false}
-function killEnemy(e){const i=enemies.indexOf(e);if(i<0)return;enemies.splice(i,1);kills++;score+=e.val;killSfx(e.kind=='striker');if(combo>=2)say(`COMBO x${combo+1}`,.7);
+function killEnemy(e){const i=enemies.indexOf(e);if(i<0)return;enemies.splice(i,1);kills++;quest('kills');score+=e.val;killSfx(e.kind=='striker');if(combo>=2)say(`COMBO x${combo+1}`,.7);
  const goal=LOC[loc].goal,drop=k=>pickups.push(new Pickup(e.x,e.y,k));
- if(mode!='sandbox'&&!boss&&(kills==Math.floor(goal*.35)||kills==Math.floor(goal*.75)))drop('nova');
+ if(eventOn()&&!owned(NOEL)&&Math.random()<.1&&!pickups.some(p=>p.kind=='gift'))drop('gift');
+ else if(mode!='sandbox'&&!boss&&(kills==Math.floor(goal*.35)||kills==Math.floor(goal*.75)))drop('nova');
  else if(mode=='sandbox'&&Math.random()<.03)drop('nova');
  else if(Math.random()<.09&&player.shield<=0&&!pickups.some(p=>p.kind=='shield'))drop('shield');
  else if(e.kind=='striker'&&Math.random()<.15)drop(pick(['repair','beam']))}
-function hurt(d){if(!player.hit(d))return false;boom(player.x,player.y,8,RED);shake=Math.max(shake,.22);vib(60);SFX.hurt();return true}
-function collect(p){SFX.pick();if(p.kind=='repair'){const o=player.hp;player.hp=Math.min(player.max,player.hp+1);say(player.hp>o?'+1 HULL':'HULL FULL',1.2);boom(p.x,p.y,10,GREEN)}
+function hurt(d){if(!player.hit(d))return false;tookHit=true;boom(player.x,player.y,8,RED);shake=Math.max(shake,.22);vib(60);SFX.hurt();return true}
+function addGifts(n){prog.gifts+=n;if(prog.gifts>=GIFT_GOAL&&!owned(NOEL)){give(NOEL);say('NOEL UNLOCKED!',2.6,'Find it in your hangar');SFX.win()}save()}
+function collect(p){SFX.pick();quest('pick');if(p.kind=='gift'){addGifts(1);if(!owned(NOEL))say(`GIFT ${prog.gifts}/${GIFT_GOAL}`,1.1);boom(p.x,p.y,12,RED)}
+ else if(p.kind=='repair'){const o=player.hp;player.hp=Math.min(player.max,player.hp+1);say(player.hp>o?'+1 HULL':'HULL FULL',1.2);boom(p.x,p.y,10,GREEN)}
  else if(p.kind=='shield'){player.shield=SHIELD_TIME;say('SHIELD UP',1.2);boom(p.x,p.y,10,CYAN)}
  else if(p.kind=='nova'){player.nova=Math.min(2,player.nova+1);say('NOVA READY',1.4,'Tap the orange button');boom(p.x,p.y,12,ORANGE)}
  else{player.bcd=0;say('BEAM READY',1.2);boom(p.x,p.y,10,VIOLET)}}
 // Energy nova: a blast around the ship that destroys nearby enemies and wipes enemy bullets
 const NOVA_R=260,SHIELD_TIME=6;let novaFx=0,novaX=0,novaY=0;
-function nova(){if(!player||player.nova<=0||state!='playing')return;player.nova--;novaFx=.55;novaX=player.x;novaY=player.y;shake=.35;vib([50,30,80]);SFX.nova();
+function nova(){if(!player||player.nova<=0||state!='playing')return;player.nova--;quest('nova');novaFx=.55;novaX=player.x;novaY=player.y;shake=.35;vib([50,30,80]);SFX.nova();
  lasers=lasers.filter(l=>l.friendly||Math.hypot(l.x-player.x,l.y-player.y)>NOVA_R);
  if(bnd.ast&&Math.hypot(bnd.ast.x-player.x,bnd.ast.y-player.y)<NOVA_R){boom(bnd.ast.x,bnd.ast.y,12);bnd.ast=null}
  for(const e of[...enemies])if(Math.hypot(e.x-player.x,e.y-player.y)<NOVA_R&&dmgEnemy(e,30))killEnemy(e);
  if(boss&&Math.hypot(boss.x-player.x,boss.y-player.y)<NOVA_R+boss.w/2&&dmgEnemy(boss,40))winLevel()}
 function winLevel(){score+=2500+500*loc;boss=null;lasers=lasers.filter(l=>l.friendly);if(mode=='normal')prog.unlocked=Math.max(prog.unlocked,Math.min(LOC.length-1,loc+1));
+ quest('boss');if(!tookHit)quest('flaw');if(eventOn()&&!owned(NOEL))addGifts(3);
+ if(loc==LOC.length-1&&!owned(SLAYER)){give(SLAYER);setTimeout(()=>say('OMEGA SLAYER UNLOCKED!',3,'A legendary ship waits in your hangar'),900)}
  award();state='victory';vib([40,60,40]);SFX.big();setTimeout(SFX.win,500)}
 
 function updateBoundary(dt){
@@ -426,7 +479,7 @@ function spawnEnemy(){const src=mode=='sandbox'?Math.floor(Math.random()*(maxOpe
  enemies.push(new Enemy(r<dv?'diver':r<dv+sk?'striker':'scout',1+Math.floor(src*.6)+Math.floor(kills/15),undefined,undefined,false,src));
  spawnT=(loc>=1?rand(.5,.95):rand(.55,1.05))/(1+.04*loc)}
 
-function update(dt){elapsed+=dt;novaFx=Math.max(0,novaFx-dt);comboT=Math.max(0,comboT-dt);player.update(dt);updateBoundary(dt);player.shoot();
+function update(dt){elapsed+=dt;if(mode=='sandbox')quest('sand',dt);novaFx=Math.max(0,novaFx-dt);comboT=Math.max(0,comboT-dt);player.update(dt);updateBoundary(dt);player.shoot();
  const L=LOC[loc];
  if(mode=='sandbox'||(!boss&&kills<L.goal)){spawnT-=dt;if(spawnT<=0)spawnEnemy()}
  else if(!boss&&!enemies.length){boss=new Boss(loc);say(L.boss,3,L.hint);vib(80);SFX.boss()}
@@ -442,7 +495,7 @@ function update(dt){elapsed+=dt;novaFx=Math.max(0,novaFx-dt);comboT=Math.max(0,c
  lasers=keep;
  if(player.bt>0){const bx=23*PS;for(const t of boss?[...enemies,boss]:[...enemies]){if(t.y<player.y&&Math.min(Math.abs(t.x-(player.x-bx)),Math.abs(t.x-(player.x+bx)))<(t===boss?60:34)){
    if(dmgEnemy(t,7.5*1.3*dt*player.dmg)){if(t===boss){winLevel();return}killEnemy(t)}}}}
- for(const e of[...enemies]){const eb=e.box();if(overlap(eb,pb)){boom(e.x,e.y);if(sideHit(eb,pb)&&e.kind!='rock'){killEnemy(e);say('SIDE RAM',.8)}else{enemies.splice(enemies.indexOf(e),1);hurt(e.touch)}}
+ for(const e of[...enemies]){const eb=e.box();if(overlap(eb,pb)){boom(e.x,e.y);if(sideHit(eb,pb)&&e.kind!='rock'){killEnemy(e);quest('ram');say('SIDE RAM',.8)}else{enemies.splice(enemies.indexOf(e),1);hurt(e.touch)}}
   else if(e.y>H+80)enemies.splice(enemies.indexOf(e),1)}
  if(boss&&!boss.inv&&overlap(boss.box(),pb))hurt(2);
  if(bnd.ast&&overlap(bnd.ast.box(),pb)){boom(bnd.ast.x,bnd.ast.y,12);bnd.ast=null;hurt(1)}
@@ -466,13 +519,17 @@ function drawMain(){background();const y=MY;btns.push({x:90,y:y+90,w:420,h:140,f
  if(prog.dev){rr(22,22,150,40,10);ctx.fillStyle='rgba(255,213,75,.15)';ctx.fill();ctx.strokeStyle=YELLOW;ctx.lineWidth=2;ctx.stroke();text('DEV MODE',13,97,43,YELLOW)}
  text('COSMO',58,W/2,y+130);text('WARRIOR',58,W/2,y+192,CYAN);
  drawPlayer(W/2,y+330,prog.palette,1.25,true);
- button(145,y+430,310,64,'PLAY',CYAN,20,()=>state='play_menu');
- button(145,y+510,310,64,'UPGRADES',YELLOW,20,()=>state='shop');
- button(145,y+590,310,64,'SHIP',BLUE,20,()=>{hIdx=prog.palette;state='hangar'});
- label(`BEST SCORE  ${String(prog.best).padStart(6,'0')}`,20,W/2,y+700,YELLOW,true);credits(y+735);
- label(prog.dev?'Developer mode: all sectors open':`Sectors unlocked: ${prog.unlocked+1} / ${LOC.length}`,18,W/2,y+770,prog.dev?YELLOW:GREY,true);
- if(desk){label('Mouse or WASD to fly · auto-fire · Click / Space = beam',16,W/2,y+815,GREY);label('Right-click / E = nova · Esc = pause · F = fullscreen · Enter = play',16,W/2,y+840,GREY)}
- else label('Drag to fly · auto-fire · tap ⚡ for beam',17,W/2,y+830,GREY)}
+ button(145,y+420,310,64,'PLAY',CYAN,20,()=>state='play_menu');
+ button(145,y+498,150,58,'UPGRADES',YELLOW,15,()=>state='shop');
+ button(305,y+498,150,58,'SHIPS',BLUE,15,()=>{hIdx=prog.palette;state='hangar'});
+ button(145,y+570,310,58,'DAILY',GREEN,17,()=>state='daily');
+ if(dailyBadge()){const bx=445,by=y+574;circ(bx,by,11,RED);text('!',14,bx,by+1,WHITE)}
+ if(eventOn()){const ev=owned(NOEL)?'WINTER EVENT · NOEL is yours!':`WINTER EVENT · gifts ${Math.min(prog.gifts,GIFT_GOAL)}/${GIFT_GOAL} → free NOEL ship`;
+  label(ev,17,W/2,y+650,'#ff8a94',true)}
+ label(`BEST SCORE  ${String(prog.best).padStart(6,'0')}`,20,W/2,y+690,YELLOW,true);credits(y+725);
+ label(prog.dev?'Developer mode: all sectors open':`Sectors unlocked: ${prog.unlocked+1} / ${LOC.length}`,18,W/2,y+760,prog.dev?YELLOW:GREY,true);
+ if(desk){label('Mouse or WASD to fly · auto-fire · Click / Space = beam',16,W/2,y+810,GREY);label('Right-click / E = nova · Esc = pause · F = fullscreen · Enter = play',16,W/2,y+835,GREY)}
+ else label('Drag to fly · auto-fire · tap ⚡ for beam',17,W/2,y+825,GREY)}
 function drawPlayMenu(){background();back('main');text('PLAY',42,W/2,MY+120);label('Choose a game mode',19,W/2,MY+165);
  card(75,MY+260,450,120,'STORY MODE','Fight through 10 sectors and their bosses',CYAN,()=>state='mode');
  card(75,MY+410,450,120,'SANDBOX','Endless mixed waves · pick your background',BLUE,()=>state='sandbox')}
@@ -487,22 +544,50 @@ function sectorGrid(sub,pickFn){LOC.forEach((L,i)=>{const x=40+(i%2)*265,y=MY+19
 function drawSector(){background();back('mode');text('SECTORS',36,W/2,MY+110);label('Beat a boss to unlock the next sector',19,W/2,MY+152);sectorGrid(L=>L.boss,i=>startGame(i))}
 function drawSandboxSel(){background();back('play_menu');text('SANDBOX',36,W/2,MY+110);label(`Pick a background · enemies from sectors 1–${maxOpen()+1} fly mixed`,19,W/2,MY+152);
  sectorGrid(()=>'Background & music',i=>{mode='sandbox';startGame(i)})}
-// Hangar: browse all ships; the two Sis Special Edition ships are sold together as one bundle
+// Hangar: browse all ships in HORD order; each ship is free, bought, a bundle, a winter-event ship or a reward
 let hIdx=0;
-const owned=i=>!PAL[i].sis||prog.sisPack;
-function drawHangar(){background();back('main');text('SHIP',40,W/2,MY+110);credits(MY+150);
- const P=PAL[hIdx],own=owned(hIdx);
- rr(45,MY+190,510,420,22);ctx.fillStyle=P.sis?'rgba(40,10,24,.88)':'rgba(11,23,40,.85)';ctx.fill();ctx.strokeStyle=P.sis?'#ff9ccc':CYAN;ctx.lineWidth=2;ctx.stroke();
+const evLeft=()=>{const d=Math.ceil((EV_END-Date.now())/864e5);return d>1?`${d} days left`:'last day!'};
+function drawHangar(){background();back('main');text('SHIPS',40,W/2,MY+110);credits(MY+150);
+ const P=PAL[hIdx],own=owned(hIdx),acc=P.sis?'#ff9ccc':P.event?'#ff6a74':P.reward?'#ff4a56':P.price>=4000?VIOLET:CYAN;
+ rr(45,MY+190,510,420,22);ctx.fillStyle=P.sis?'rgba(40,10,24,.88)':P.event?'rgba(30,12,18,.88)':P.reward?'rgba(26,6,10,.9)':'rgba(11,23,40,.85)';ctx.fill();ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.stroke();
  drawPlayer(W/2,MY+390,hIdx,2.1,true);
- if(!own){rr(W/2-62,MY+210,124,34,10);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fill();text('🔒 LOCKED',13,W/2,MY+228,'#ffb3d9')}
- else if(hIdx==prog.palette){rr(W/2-62,MY+210,124,34,10);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();text('SELECTED',13,W/2,MY+228,GREEN)}
- text(P.n,24,W/2,MY+560,YELLOW);if(P.sub)label(P.sub,18,W/2,MY+593,'#ff9ccc',true);
-const set=hangarStep;
+ const tag=(t,c)=>{rr(W/2-80,MY+210,160,34,10);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fill();text(t,13,W/2,MY+228,c)};
+ if(!own)tag('🔒 LOCKED','#ffb3d9');else if(hIdx==prog.palette)tag('SELECTED',GREEN);else tag('OWNED',CYAN);
+ label(`${HORD.indexOf(hIdx)+1} / ${PAL.length}`,16,520,MY+228,GREY,true,'right');
+ text(P.n,24,W/2,MY+560,YELLOW);if(P.sub)label(P.sub,18,W/2,MY+593,acc,true);
+ const set=hangarStep;
  button(60,MY+630,90,60,'<',BLUE,26,()=>set(-1));button(450,MY+630,90,60,'>',BLUE,26,()=>set(1));
- if(!own){const can=canAfford(SIS_PRICE);
-  button(165,MY+630,270,60,`BUY BOTH ◆ ${SIS_PRICE}`,can?'#ff9ccc':GREY,16,()=>{spend(SIS_PRICE);prog.sisPack=true;prog.palette=hIdx;save();vib([30,40,30]);SFX.buy();say('',0)},can);
-  label('Bundle: KRISTINA + VERONIKA',17,W/2,MY+708,'#ff9ccc',true)}
- button(165,MY+730,270,62,'DONE',YELLOW,20,()=>state='main')}
+ const buy=(c,fn,t,col)=>{const can=canAfford(c);button(165,MY+630,270,60,t||`BUY ◆ ${c}`,can?col:GREY,16,()=>{spend(c);fn();prog.palette=hIdx;save();vib([30,40,30]);SFX.buy()},can)};
+ if(own)button(165,MY+630,270,60,hIdx==prog.palette?'FLYING':'FLY THIS',hIdx==prog.palette?GREY:GREEN,17,()=>{prog.palette=hIdx;save();SFX.click()},hIdx!=prog.palette);
+ else if(P.sis){buy(SIS_PRICE,()=>{prog.sisPack=true;give(5);give(6)},`BUY BOTH ◆ ${SIS_PRICE}`,'#ff9ccc');label('Bundle: KRISTINA + VERONIKA',17,W/2,MY+708,'#ff9ccc',true)}
+ else if(P.event){if(eventOn()){buy(NOEL_PRICE,()=>give(NOEL),null,'#ff6a74');
+   const k=Math.min(1,prog.gifts/GIFT_GOAL);rr(165,MY+700,270,12,6);ctx.fillStyle='#2a1a20';ctx.fill();rr(165,MY+700,Math.max(12,270*k),12,6);ctx.fillStyle='#ff4a56';ctx.fill();
+   label(`or collect gifts: ${Math.min(prog.gifts,GIFT_GOAL)}/${GIFT_GOAL} · ${evLeft()}`,16,W/2,MY+726,'#ff9aa2',true)}
+  else{button(165,MY+630,270,60,'EVENT ENDED',GREY,16,null,false);label('Only pilots from Winter 2026 have it',16,W/2,MY+708,GREY,true)}}
+ else if(P.reward){button(165,MY+630,270,60,'BEAT OMEGA',GREY,16,null,false);label('Clear sector 10 to unlock',17,W/2,MY+708,'#ff8a94',true)}
+ else buy(P.price,()=>give(hIdx),null,YELLOW);
+ button(165,MY+750,270,58,'DONE',YELLOW,19,()=>state='main')}
+// Daily: login streak (7-day cycle), 3 missions, winter event progress
+function drawDaily(){ensureDaily();background();back('main');text('DAILY',40,W/2,MY+95);credits(MY+135);
+ const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),left=mid-now,hh=Math.floor(left/36e5),mm=Math.floor(left%36e5/6e4);
+ rr(30,MY+160,540,195,20);ctx.fillStyle='rgba(10,20,37,.92)';ctx.fill();ctx.strokeStyle=GREEN;ctx.lineWidth=2;ctx.stroke();
+ text('LOGIN STREAK',17,55,MY+188,WHITE,true,'left');label('Come back every day · day 7 is the jackpot',15,545,MY+188,GREY,false,'right');
+ const ready=loginReady(),cur=ready?loginNext():prog.streak||0;
+ for(let i=0;i<7;i++){const x=48+i*74,y=MY+210,got=i<cur-(ready?1:0),now_=ready&&i==cur-1;
+  rr(x,y,64,72,12);ctx.fillStyle=got?'rgba(75,235,145,.18)':now_?'rgba(255,213,75,.18)':'#0c1422';ctx.fill();ctx.strokeStyle=got?GREEN:now_?YELLOW:'#2d3748';ctx.lineWidth=2;ctx.stroke();
+  label(`DAY ${i+1}`,13,x+32,y+16,got?GREEN:now_?YELLOW:GREY,true);text(got?'✓':`${LOGIN[i]}`,i==6?17:15,x+32,y+45,got?GREEN:i==6?YELLOW:WHITE)}
+ if(ready)button(165,MY+292,270,52,`CLAIM ◆ ${LOGIN[cur-1]}`,YELLOW,17,claimLogin);else label('Claimed today ✓ · come back tomorrow',17,W/2,MY+318,GREEN,true);
+ text('MISSIONS',20,40,MY+385,WHITE,true,'left');label(`New missions in ${hh}h ${mm}m`,16,560,MY+385,GREY,true,'right');
+ prog.daily.q.forEach((x,i)=>{const y=MY+408+i*118,done=x.p>=x.n;
+  rr(30,y,540,104,16);ctx.fillStyle=x.c?'#0a101a':'rgba(10,20,37,.92)';ctx.fill();ctx.strokeStyle=x.c?'#2d3748':done?YELLOW:i==2?ORANGE:'#22406a';ctx.lineWidth=2;ctx.stroke();
+  label(i==2?'HARD':'EASY',13,52,y+22,i==2?ORANGE:CYAN,true,'left');text(qText(x),17,52,y+48,x.c?'#4b5669':WHITE,true,'left');
+  const k=x.p/x.n;rr(52,y+70,300,12,6);ctx.fillStyle='#1c2638';ctx.fill();if(k>0){rr(52,y+70,Math.max(12,300*k),12,6);ctx.fillStyle=done?YELLOW:CYAN;ctx.fill()}
+  label(`${Math.floor(x.p)}/${x.n}`,15,362,y+77,GREY,true,'left');
+  if(x.c)text('DONE ✓',15,490,y+52,GREEN);
+  else button(420,y+24,135,56,`◆ ${x.r}`,done?YELLOW:GREY,16,()=>{x.c=true;prog.credits+=x.r;save();SFX.buy();vib([30,40,30])},done)});
+ if(eventOn()){const y=MY+770;rr(30,y,540,72,16);ctx.fillStyle='rgba(40,8,14,.9)';ctx.fill();ctx.strokeStyle='#ff4a56';ctx.lineWidth=2;ctx.stroke();
+  text('WINTER EVENT',16,52,y+24,'#ff8a94',true,'left');
+  label(owned(NOEL)?'NOEL is in your hangar. Merry Christmas, pilot!':`Gifts drop from enemies · ${Math.min(prog.gifts,GIFT_GOAL)}/${GIFT_GOAL} for the NOEL ship · ${evLeft()}`,15,52,y+50,WHITE,false,'left')}}
 function drawShop(){background();back('main');text('UPGRADES',38,W/2,MY+110);credits(MY+155);
  UPG.forEach((u,i)=>{const y=MY+200+i*150,lv=prog.up[u.k],max=lv>=UMAX,cost=COST[lv],can=!max&&canAfford(cost);
   rr(45,y,510,128,18);ctx.fillStyle='rgba(10,20,37,.9)';ctx.fill();ctx.strokeStyle='#22406a';ctx.lineWidth=2;ctx.stroke();
@@ -512,6 +597,7 @@ function drawShop(){background();back('main');text('UPGRADES',38,W/2,MY+110);cre
  label('Earn ◆ credits from your score in every run',17,W/2,MY+820,GREY)}
 
 function drawHUD(){text(`SCORE ${String(score).padStart(6,'0')}`,20,20,34,WHITE,true,'left');label(`KILLS ${kills}`,18,22,62,GREY,true,'left');
+ if(eventOn()&&!owned(NOEL)){const gx=30,gy=90;rr(gx-9,gy-6,18,15,3);ctx.fillStyle='#d8202e';ctx.fill();ctx.fillStyle=YELLOW;ctx.fillRect(gx-2,gy-9,4,18);label(`${prog.gifts}/${GIFT_GOAL}`,16,gx+16,gy,'#ff9aa2',true,'left')}
  rr(W-66,16,48,46,12);ctx.fillStyle='rgba(14,28,49,.8)';ctx.fill();ctx.strokeStyle=GREY;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=WHITE;ctx.fillRect(W-50,29,6,20);ctx.fillRect(W-40,29,6,20);
  const pw=Math.min(18,190/player.max);for(let i=0;i<player.max;i++){rr(W-84-player.max*pw+i*pw,26,pw-4,14,3);ctx.fillStyle=i<player.hp?GREEN:'#283344';ctx.fill()}
  if(mode!='sandbox'&&!boss)label(`BOSS IN ${Math.max(0,LOC[loc].goal-kills)}`,18,W-84,62,YELLOW,true,'right');
@@ -547,8 +633,8 @@ let mouse=null,focusI=-1,hoverB=null,sideC=null,prevState='';
 const SKIP=['BACK','SFX ON','SFX OFF','MUSIC ON','MUSIC OFF'];
 const inB=(b,p)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
 const navList=()=>btns.filter(b=>!b.hidden).sort((a,b)=>a.y-b.y||a.x-b.x);
-function hangarStep(d){hIdx=(hIdx+d+PAL.length)%PAL.length;if(owned(hIdx)){prog.palette=hIdx;save()}}
-function goBack(){const to={play_menu:'main',shop:'main',hangar:'main',mode:'play_menu',sector:'mode',sandbox:'play_menu',gameover:'main',victory:'main'}[state];if(to){state=to;SFX.click()}}
+function hangarStep(d){const n=HORD.length;hIdx=HORD[(HORD.indexOf(hIdx)+d+n)%n];if(owned(hIdx)){prog.palette=hIdx;save()}}
+function goBack(){const to={play_menu:'main',shop:'main',hangar:'main',daily:'main',mode:'play_menu',sector:'mode',sandbox:'play_menu',gameover:'main',victory:'main'}[state];if(to){state=to;SFX.click()}}
 function toggleFull(){try{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const el=d.documentElement;const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{})}}catch(e){}}
 // blurred, darkened sector art for the empty space beside the game on wide screens (drawn small, then stretched = soft blur)
 function buildSide(cw,ch){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(cw/8));c.height=Math.max(1,Math.round(ch/8));const g=c.getContext('2d');
@@ -572,6 +658,10 @@ function drawSide(){if(!bgC)return;const cw=innerWidth,ch=innerHeight,L=LOC[loc]
 // ---------- loop ----------
 // Smoothness: frame time is tracked; if a weak computer can't keep up, sharpness is lowered a little to keep the game fluid
 let last=performance.now(),ftAvg=16.7,qual=1,qualT=0;
+// light snowfall over the menus during the winter event
+const MENUS=['main','play_menu','mode','sector','sandbox','hangar','daily','shop'],snow=[];
+function drawSnow(dt){if(!snow.length)for(let i=0;i<55;i++)snow.push({x:rand(0,W),y:rand(0,1300),r:rand(1.2,3.2),v:rand(25,70),p:rand(0,TAU)});
+ ctx.fillStyle='rgba(255,255,255,.75)';for(const f of snow){f.y+=f.v*dt;f.p+=dt;if(f.y>H+5){f.y=-5;f.x=rand(0,W)}ctx.beginPath();ctx.arc(f.x+Math.sin(f.p)*8,f.y,f.r,0,TAU);ctx.fill()}}
 function frame(now){const ms=now-last,dt=Math.min(.04,ms/1000);last=now;
  if(state!==prevState){focusI=-1;prevState=state}
  if(state=='playing'&&!document.hidden){ftAvg=ftAvg*.96+Math.min(100,ms)*.04;qualT+=dt;
@@ -580,7 +670,8 @@ function frame(now){const ms=now-last,dt=Math.min(.04,ms/1000);last=now;
  if(state=='playing')update(dt);else if(state=='gameover'||state=='victory'){parts.forEach(p=>p.update(dt));parts=parts.filter(p=>p.life>0)}
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(S*DPR,0,0,S*DPR,0,0);ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();btns=[];
- ({main:drawMain,play_menu:drawPlayMenu,mode:drawMode,sector:drawSector,sandbox:drawSandboxSel,hangar:drawHangar,shop:drawShop}[state]||drawPlaying)();
+ ({main:drawMain,play_menu:drawPlayMenu,mode:drawMode,sector:drawSector,sandbox:drawSandboxSel,hangar:drawHangar,daily:drawDaily,shop:drawShop}[state]||drawPlaying)();
+ if(eventOn()&&MENUS.includes(state))drawSnow(dt);
  if(state=='paused'){overlay('PAUSED',desk?'Esc or Enter to continue':'Take a breath, pilot',['CONTINUE',()=>state='playing']);soundBtn()}
  if(state=='gameover')overlay('SHIP DESTROYED',`Score ${score} · Sector ${loc+1}`,['RETRY',()=>startGame(mode=='hardcore'?0:loc)]);
  if(state=='victory'){const nx=loc+1<LOC.length;overlay(nx?'SECTOR CLEARED':'GALAXY SAVED!',`Score ${score}`,nx?['NEXT SECTOR',()=>startGame(loc+1,mode=='hardcore')]:['PLAY AGAIN',()=>startGame(mode=='hardcore'?0:loc)])}
