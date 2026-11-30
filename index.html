@@ -427,7 +427,17 @@ let devTaps=0,devT=0;const isOpen=i=>prog.dev||i<=prog.unlocked;
 // Developer mode: 5 quick taps on your own ship during a fight skip straight to the boss
 let shipTaps=0,shipT=0;
 function skipToBoss(){if(boss||mode=='sandbox')return;kills=Math.max(kills,LOC[loc].goal);enemies=[];lasers=lasers.filter(l=>l.friendly);bnd.warn=0;bnd.ast=null;bnd.hold=0;SFX.buy();vib([30,40,30])}
-function devTap(){const now=performance.now();devTaps=now-devT<700?devTaps+1:1;devT=now;if(devTaps>=5){devTaps=0;prog.dev=!prog.dev;save();SFX.buy();vib([30,40,30])}}
+// Developer mode: hold the title for 3 s → PIN pad. Only a hash of the PIN is kept in the code. Holding again while DEV is on turns it off.
+const PIN_HASH=1950850666,PIN_LEN=6,HOLD=3;let holdT=-1,pinIn='',pinErr=0,pinFails=0,pinLock=0;
+const fnv=s=>{let h=0x811c9dc5;for(const c of new TextEncoder().encode(s)){h^=c;h=Math.imul(h,0x01000193)>>>0}return h};
+function holdDone(){holdT=-1;if(prog.dev){prog.dev=false;save();SFX.click();vib(30);return}pinIn='';pinErr=0;state='pin'}
+function pinKey(k){if(Date.now()<pinLock)return;if(k=='C'){pinIn=pinIn.slice(0,-1);return}if(k=='OK'||pinIn.length>=PIN_LEN)return;pinIn+=k;
+ if(pinIn.length==PIN_LEN){if(fnv('cw:'+pinIn+':dev')===PIN_HASH){prog.dev=true;pinFails=0;save();SFX.buy();vib([30,40,30]);state='main'}
+  else{pinFails++;pinErr=.5;vib([60,40,60]);SFX.hurt();pinIn='';if(pinFails>=5){pinFails=0;pinLock=Date.now()+60000}}}}
+function drawPin(){background();ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);const y=MY+150,lock=Date.now()<pinLock;
+ back('main');text('DEVELOPER',30,W/2,y,YELLOW);label(lock?`Too many tries · wait ${Math.ceil((pinLock-Date.now())/1000)}s`:pinErr>0?'Wrong PIN':'Enter PIN',19,W/2,y+42,lock||pinErr>0?RED:GREY,true);
+ const sx=pinErr>0?Math.sin(pinErr*60)*8:0;for(let i=0;i<PIN_LEN;i++){const x=W/2-(PIN_LEN-1)*22+i*44+sx;if(i<pinIn.length)circ(x,y+95,10,YELLOW);else ring(x,y+95,10,GREY,2)}
+ ['1','2','3','4','5','6','7','8','9','C','0','OK'].forEach((k,i)=>{if(k=='OK')return;button(135+(i%3)*115,y+140+Math.floor(i/3)*95,100,80,k=='C'?'⌫':k,k=='C'?GREY:BLUE,26,()=>pinKey(k),!lock)})}
 
 function resetRound(){enemies=[];boss=null;lasers=[];pending=[];pickups=[];parts=[];kills=0;spawnT=.4;elapsed=0;shake=0;bnd={hold:0,ax:W/2,ay:H-150,x:W/2,warn:0,ast:null,cd:1.5}}
 function startGame(l,carry=false){loc=l;resetRound();tookHit=false;ensureDaily();
@@ -515,7 +525,8 @@ const credits=y=>text(prog.dev?'◆ ∞ (DEV)':`◆ ${prog.credits}`,18,W/2,y,YE
 function soundBtn(){button(W-146,22,124,46,prog.sound?'SFX ON':'SFX OFF',prog.sound?CYAN:GREY,12,()=>{prog.sound=!prog.sound;save()});
  button(W-146,76,124,46,prog.music?'MUSIC ON':'MUSIC OFF',prog.music?VIOLET:GREY,12,()=>{prog.music=!prog.music;save()})}
 
-function drawMain(){background();const y=MY;btns.push({x:90,y:y+90,w:420,h:140,fn:devTap,hidden:true});soundBtn();
+function drawMain(){background();const y=MY;soundBtn();
+ if(holdT>=0){const k=Math.min(1,holdT/HOLD);if(k>.15){ctx.beginPath();ctx.arc(W/2,y+160,105,-Math.PI/2,-Math.PI/2+TAU*k);ctx.strokeStyle=`rgba(255,213,75,${k})`;ctx.lineWidth=4;ctx.stroke()}}
  if(prog.dev){rr(22,22,150,40,10);ctx.fillStyle='rgba(255,213,75,.15)';ctx.fill();ctx.strokeStyle=YELLOW;ctx.lineWidth=2;ctx.stroke();text('DEV MODE',13,97,43,YELLOW)}
  text('COSMO',58,W/2,y+130);text('WARRIOR',58,W/2,y+192,CYAN);
  drawPlayer(W/2,y+330,prog.palette,1.25,true);
@@ -634,7 +645,7 @@ const SKIP=['BACK','SFX ON','SFX OFF','MUSIC ON','MUSIC OFF'];
 const inB=(b,p)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
 const navList=()=>btns.filter(b=>!b.hidden).sort((a,b)=>a.y-b.y||a.x-b.x);
 function hangarStep(d){const n=HORD.length;hIdx=HORD[(HORD.indexOf(hIdx)+d+n)%n];if(owned(hIdx)){prog.palette=hIdx;save()}}
-function goBack(){const to={play_menu:'main',shop:'main',hangar:'main',daily:'main',mode:'play_menu',sector:'mode',sandbox:'play_menu',gameover:'main',victory:'main'}[state];if(to){state=to;SFX.click()}}
+function goBack(){const to={play_menu:'main',shop:'main',hangar:'main',daily:'main',pin:'main',mode:'play_menu',sector:'mode',sandbox:'play_menu',gameover:'main',victory:'main'}[state];if(to){state=to;SFX.click()}}
 function toggleFull(){try{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const el=d.documentElement;const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{})}}catch(e){}}
 // blurred, darkened sector art for the empty space beside the game on wide screens (drawn small, then stretched = soft blur)
 function buildSide(cw,ch){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(cw/8));c.height=Math.max(1,Math.round(ch/8));const g=c.getContext('2d');
@@ -664,13 +675,14 @@ function drawSnow(dt){if(!snow.length)for(let i=0;i<55;i++)snow.push({x:rand(0,W
  ctx.fillStyle='rgba(255,255,255,.75)';for(const f of snow){f.y+=f.v*dt;f.p+=dt;if(f.y>H+5){f.y=-5;f.x=rand(0,W)}ctx.beginPath();ctx.arc(f.x+Math.sin(f.p)*8,f.y,f.r,0,TAU);ctx.fill()}}
 function frame(now){const ms=now-last,dt=Math.min(.04,ms/1000);last=now;
  if(state!==prevState){focusI=-1;prevState=state}
+ if(holdT>=0){if(state!='main')holdT=-1;else{holdT+=dt;if(holdT>=HOLD)holdDone()}}pinErr=Math.max(0,pinErr-dt);
  if(state=='playing'&&!document.hidden){ftAvg=ftAvg*.96+Math.min(100,ms)*.04;qualT+=dt;
   if(qualT>3){qualT=0;if(ftAvg>21&&qual>.5&&(devicePixelRatio||1)*qual>1){qual-=.25;resize()}}}
  stars.forEach(s=>s.update(dt,state=='playing'?1.55:.45));updateBg(dt);if(state!='playing')elapsed+=dt*.3;
  if(state=='playing')update(dt);else if(state=='gameover'||state=='victory'){parts.forEach(p=>p.update(dt));parts=parts.filter(p=>p.life>0)}
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(S*DPR,0,0,S*DPR,0,0);ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();btns=[];
- ({main:drawMain,play_menu:drawPlayMenu,mode:drawMode,sector:drawSector,sandbox:drawSandboxSel,hangar:drawHangar,daily:drawDaily,shop:drawShop}[state]||drawPlaying)();
+ ({main:drawMain,play_menu:drawPlayMenu,mode:drawMode,sector:drawSector,sandbox:drawSandboxSel,hangar:drawHangar,daily:drawDaily,shop:drawShop,pin:drawPin}[state]||drawPlaying)();
  if(eventOn()&&MENUS.includes(state))drawSnow(dt);
  if(state=='paused'){overlay('PAUSED',desk?'Esc or Enter to continue':'Take a breath, pilot',['CONTINUE',()=>state='playing']);soundBtn()}
  if(state=='gameover')overlay('SHIP DESTROYED',`Score ${score} · Sector ${loc+1}`,['RETRY',()=>startGame(mode=='hardcore'?0:loc)]);
@@ -702,14 +714,16 @@ wrap.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();const p=t
   if(now-lastTap<300)player.beam();lastTap=now;
   drag={id:e.pointerId,x:p.x,y:p.y};return}
  if(e.button>0)return;
+ if(state=='main'&&p.x>90&&p.x<510&&p.y>MY+90&&p.y<MY+230){holdT=0;return}
  for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(inB(b,p)){b.fn();vib(10);SFX.click();return}}});
 wrap.addEventListener('pointermove',e=>{const p=toGame(e);
  if(e.pointerType=='mouse'){desk=true;mouse=p;if(state=='playing'&&player)player.target=p;return}   // mouse: the ship follows the cursor, no button needed
  if(!drag||e.pointerId!==drag.id||state!='playing')return;const m=1.25*(player.slow>0?.45:1);player.x+=(p.x-drag.x)*m;player.y+=(p.y-drag.y)*m;drag.x=p.x;drag.y=p.y});
 wrap.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse')mouse=null});
 const endDrag=e=>{if(drag&&e.pointerId===drag.id)drag=null};
-wrap.addEventListener('pointerup',endDrag);wrap.addEventListener('pointercancel',endDrag);
+wrap.addEventListener('pointerup',e=>{holdT=-1;endDrag(e)});wrap.addEventListener('pointercancel',e=>{holdT=-1;endDrag(e)});wrap.addEventListener('pointerleave',()=>holdT=-1);
 addEventListener('keydown',e=>{K[e.code]=true;audioInit();desk=true;
+ if(state=='pin'){const m=e.code.match(/^(?:Digit|Numpad)(\d)$/);if(m){pinKey(m[1]);return}if(e.code=='Backspace'){pinKey('C');return}}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();   // keep the itch.io page from scrolling
  if(e.code=='KeyF'){toggleFull();return}
  if(state=='playing'){if(e.code=='Escape'||e.code=='KeyP')state='paused';else if(['KeyQ','ShiftLeft','ShiftRight','Space'].includes(e.code))player.beam();else if(e.code=='KeyE')nova();return}
