@@ -51,18 +51,19 @@ const EV_START=new Date(2026,10,30),EV_END=new Date(2027,0,11),GIFT_GOAL=30,NOEL
 // bc: boss colours · bul: boss bullet colour · ec: striker/scout colours · hint: shown when the boss arrives
 const LOC=[
  {n:'AZURE FRONTIER',sub:'Outer defensive line',sky:['#03081a','#061433'],neb:['20,65,115','40,90,160'],deco:'none',boss:'THE WARDEN',bt:'warden',goal:20,bc:['#783e9b','#421e69'],bul:['#ff55be','255,85,190'],ec:['#be525f','#5f82af'],star:'220,230,255',hint:'Watch for the beam warning line'},
- {n:'VERDANT MOON',sub:'The enemy fleet guards the green moon',sky:['#030b18','#04201c'],neb:['22,92,76','30,120,90'],deco:'moon',planet:['#226e66','#62c299','#154a4b'],boss:'VECTOR ACE',bt:'ace',goal:28,bc:['#34828f','#7dffcf'],bul:['#7dffcf','125,255,207'],ec:['#c05a4a','#4f8fa0'],star:'220,240,235',hint:'It dashes, then fires straight at you'},
- {n:'EMBER RIFT',sub:'A burning tear at the edge of the map',sky:['#12050a','#2a0a08'],neb:['130,40,30','160,70,20'],deco:'ember',boss:'INFERNO CORE',bt:'inferno',goal:36,bc:['#d8502e','#ff9a3a'],bul:['#ff7a3a','255,122,58'],ec:['#c8453a','#a0603a'],star:'255,220,200',hint:'Find the gap in the fire wall'},
- {n:'FROZEN EXPANSE',sub:'Nothing moves out here. Except you.',sky:['#06121e','#0c2a3a'],neb:['90,170,210','160,220,240'],deco:'ice',planet:['#9fd6ea','#ffffff','#5c9bb5'],boss:'CRYO SENTINEL',bt:'cryo',goal:42,bc:['#7fd8f5','#2f7fa5'],bul:['#c8f6ff','150,230,255'],ec:['#5a8fd0','#8ab8d8'],star:'200,235,255',hint:'Ice shards split — and freeze you'},
- {n:'TOXIC NEBULA',sub:'Breathing is not recommended',sky:['#0a1206','#18220a'],neb:['110,170,30','170,190,40'],deco:'toxic',planet:['#6f8a1e','#d8f05a','#3c4a10'],boss:'PLAGUE MOTHER',bt:'mother',goal:48,bc:['#8fc23a','#4f6a1a'],bul:['#c8ff3a','200,255,58'],ec:['#a8b83a','#6a9a3a'],star:'220,255,190',hint:'She keeps calling in her brood'},
- {n:'IRON GRAVEYARD',sub:'Wrecks of the last fleet that tried',sky:['#0d0d10','#1c1a1a'],neb:['120,110,100','90,80,70'],deco:'wreck',boss:'SCRAP TITAN',bt:'titan',goal:54,bc:['#8a6a4a','#c8a04a'],bul:['#ffc24a','255,194,74'],ec:['#9a6a4a','#7a8a9a'],star:'230,220,200',hint:'Shoot the rocks or get out of the way'},
- {n:'VOID ABYSS',sub:'Light bends. So do the rules.',sky:['#05030c','#0e0620'],neb:['90,40,160','60,20,110'],deco:'void',boss:'THE PHANTOM',bt:'phantom',goal:60,bc:['#5a3aa8','#a070ff'],bul:['#d070ff','208,112,255'],ec:['#8a4ac8','#5a5ab8'],star:'220,200,255',hint:'It vanishes and strikes from anywhere'},
- {n:'SOLAR STORM',sub:'Too close to the star',sky:['#1a0c02','#2a1404'],neb:['255,150,40','255,90,20'],deco:'sun',boss:'HELIOS ENGINE',bt:'helios',goal:66,bc:['#ffb02e','#ff6a1a'],bul:['#ffe066','255,224,102'],ec:['#d86a2a','#c8a03a'],star:'255,230,190',hint:'Weave through the spiral'},
- {n:'CRYSTAL CORE',sub:'The galaxy hums in here',sky:['#0a0614','#160a26'],neb:['255,90,200','80,220,255'],deco:'crystal',boss:'PRISM',bt:'prism',goal:72,bc:['#ff6ad5','#6ae8ff'],bul:['#ff9ae6','255,154,230'],ec:['#c05aa8','#5ab8d8'],star:'255,220,250',hint:'Its crystals block your shots — time them'},
- {n:'OMEGA CITADEL',sub:'The enemy homeworld. End it.',sky:['#0a0204','#1e0408'],neb:['200,20,40','120,10,30'],deco:'citadel',boss:'OMEGA',bt:'omega',goal:80,bc:['#3a0e16','#ff3a4a'],bul:['#ff3a4a','255,58,74'],ec:['#c8203a','#8a2a3a'],star:'255,200,200',hint:'Every attack you have seen. Good luck.'}
+ {n:'VERDANT MOON',sub:'The enemy fleet guards the green moon',sky:['#030b18','#04201c'],neb:['22,92,76','30,120,90'],deco:'moon',planet:['#226e66','#62c299','#154a4b'],boss:'VECTOR ACE',bt:'ace',goal:34,bc:['#34828f','#7dffcf'],bul:['#7dffcf','125,255,207'],ec:['#c05a4a','#4f8fa0'],star:'220,240,235',hint:'It dashes, then fires straight at you'},
+ {n:'EMBER RIFT',sub:'A burning tear at the edge of the map',sky:['#12050a','#2a0a08'],neb:['130,40,30','160,70,20'],deco:'ember',boss:'INFERNO CORE',bt:'inferno',goal:44,bc:['#d8502e','#ff9a3a'],bul:['#ff7a3a','255,122,58'],ec:['#c8453a','#a0603a'],star:'255,220,200',hint:'Find the gap in the fire wall'},
+ {n:'FROZEN EXPANSE',sub:'Nothing moves out here. Except you.',sky:['#06121e','#0c2a3a'],neb:['90,170,210','160,220,240'],deco:'ice',planet:['#9fd6ea','#ffffff','#5c9bb5'],boss:'CRYO SENTINEL',bt:'cryo',goal:52,bc:['#7fd8f5','#2f7fa5'],bul:['#c8f6ff','150,230,255'],ec:['#5a8fd0','#8ab8d8'],star:'200,235,255',hint:'Ice shards split — and freeze you'},
+ {n:'TOXIC NEBULA',sub:'Breathing is not recommended',sky:['#0a1206','#18220a'],neb:['110,170,30','170,190,40'],deco:'toxic',planet:['#6f8a1e','#d8f05a','#3c4a10'],boss:'PLAGUE MOTHER',bt:'mother',goal:60,bc:['#8fc23a','#4f6a1a'],bul:['#c8ff3a','200,255,58'],ec:['#a8b83a','#6a9a3a'],star:'220,255,190',hint:'She keeps calling in her brood'},
+ {n:'IRON GRAVEYARD',sub:'Wrecks of the last fleet that tried',sky:['#0d0d10','#1c1a1a'],neb:['120,110,100','90,80,70'],deco:'wreck',boss:'SCRAP TITAN',bt:'titan',goal:68,bc:['#8a6a4a','#c8a04a'],bul:['#ffc24a','255,194,74'],ec:['#9a6a4a','#7a8a9a'],star:'230,220,200',hint:'Shoot the rocks or get out of the way'},
+ {n:'VOID ABYSS',sub:'Light bends. So do the rules.',sky:['#05030c','#0e0620'],neb:['90,40,160','60,20,110'],deco:'void',boss:'THE PHANTOM',bt:'phantom',goal:76,bc:['#5a3aa8','#a070ff'],bul:['#d070ff','208,112,255'],ec:['#8a4ac8','#5a5ab8'],star:'220,200,255',hint:'It vanishes and strikes from anywhere'},
+ {n:'SOLAR STORM',sub:'Too close to the star',sky:['#1a0c02','#2a1404'],neb:['255,150,40','255,90,20'],deco:'sun',boss:'HELIOS ENGINE',bt:'helios',goal:84,bc:['#ffb02e','#ff6a1a'],bul:['#ffe066','255,224,102'],ec:['#d86a2a','#c8a03a'],star:'255,230,190',hint:'Weave through the spiral'},
+ {n:'CRYSTAL CORE',sub:'The galaxy hums in here',sky:['#0a0614','#160a26'],neb:['255,90,200','80,220,255'],deco:'crystal',boss:'PRISM',bt:'prism',goal:92,bc:['#ff6ad5','#6ae8ff'],bul:['#ff9ae6','255,154,230'],ec:['#c05aa8','#5ab8d8'],star:'255,220,250',hint:'Its crystals block your shots — time them'},
+ {n:'OMEGA CITADEL',sub:'The enemy homeworld. End it.',sky:['#0a0204','#1e0408'],neb:['200,20,40','120,10,30'],deco:'citadel',boss:'OMEGA',bt:'omega',goal:100,bc:['#3a0e16','#ff3a4a'],bul:['#ff3a4a','255,58,74'],ec:['#c8203a','#8a2a3a'],star:'255,200,200',hint:'Every attack you have seen. Good luck.'}
 ];
-// Boss tuning (Nov 30): weaker bosses, longer road to them. 1 = the old difficulty
-const BOSS_HP=.9,BOSS_TEMPO=.9,BOSS_BULLET=.97;
+// Boss tuning (Dec 1): original attacks; HP grows +6% per level of PLASMA CORE and RAPID FIRE (max +60%)
+const BOSS_TEMPO=1,BOSS_BULLET=1,BOSS_HP_UP=.06;
+const bossHp=()=>1+BOSS_HP_UP*((prog.up.dmg||0)+(prog.up.fire||0));
 const BSIZE={warden:[176,84],ace:[150,90],inferno:[120,120],cryo:[130,130],mother:[190,100],titan:[190,90],phantom:[110,120],helios:[130,130],prism:[96,140],omega:[220,110]};
 const CAMP_TIME=[3,2.5,2,2,1.9,1.8,1.8,1.7,1.6,1.5],CAMP_RADIUS=70;
 const UPG=[{k:'fire',n:'RAPID FIRE',d:'Shoot 10% faster'},{k:'dmg',n:'PLASMA CORE',d:'+25% laser damage'},{k:'hull',n:'ARMOR PLATING',d:'+1 hull block'},{k:'beam',n:'BEAM CAPACITOR',d:'Beam recharges 1.2s faster'}];
@@ -337,7 +338,7 @@ class Enemy{constructor(kind,level,x,y,fromBoss=false,src=loc){this.kind=kind;th
 
 // Each boss shares the basics (entry, health, beam, shield) and mixes its own attacks.
 class Boss{constructor(lv){const L=LOC[lv];this.t=L.bt;this.kind='boss';this.lv=lv;this.x=W/2;this.y=-140;this.ty=200;this.entered=false;this.ph=0;
-  this.max=Math.round(140*(1+.45*lv)*(this.t=='omega'?1.3:1)*BOSS_HP);this.hp=this.max;this.val=0;this.fl=0;this.sh=0;
+  this.max=Math.round(140*(1+.45*lv)*(this.t=='omega'?1.3:1)*bossHp());this.hp=this.max;this.val=0;this.fl=0;this.sh=0;
   this.bw=0;this.ba=0;this.bx=W/2;this.bhit=false;this.T={};this.a=0;this.alpha=1;this.inv=false;this.tp=0;this.tx=W/2;this.vol=0;this.mode=0;this.spin=0;[this.w,this.h]=BSIZE[this.t]}
  get rage(){return this.hp<this.max/2}
  box(){return{x:this.x,y:this.y,w:this.w,h:this.h}}
