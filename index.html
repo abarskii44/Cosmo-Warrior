@@ -180,7 +180,7 @@ function musicTick(){if(!AC)return;try{
 function path(pts,cx,cy,s,dir=1){ctx.beginPath();pts.forEach(([x,y],i)=>{const X=cx+x*s,Y=cy+y*s*dir;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.closePath()}
 function fp(pts,col,cx,cy,s=1,dir=1){path(pts,cx,cy,s,dir);ctx.fillStyle=col;ctx.fill()}
 function circ(x,y,r,col){ctx.beginPath();ctx.arc(x,y,Math.max(1,r),0,TAU);ctx.fillStyle=col;ctx.fill()}
-function ring(x,y,r,col,w){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}
+function ring(x,y,r,col,w){if(!(r>0))return;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}
 function line(x1,y1,x2,y2,col,w){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke()}
 function flake(cx,cy,r,col,w){for(let i=0;i<3;i++){const a=i*Math.PI/3+Math.PI/2,dx=Math.cos(a)*r,dy=Math.sin(a)*r;line(cx-dx,cy-dy,cx+dx,cy+dy,col,w);
  for(const k of[-1,1]){const bx=cx+dx*.55*k,by=cy+dy*.55*k,b=r*.35;for(const t of[-.6,.6]){const aa=a+(k>0?Math.PI:0)+t;line(bx,by,bx+Math.cos(aa)*b,by+Math.sin(aa)*b,col,w*.8)}}}}
@@ -437,7 +437,7 @@ class Pickup{constructor(x,y,kind){this.ax=x;this.x=x;this.y=y;this.kind=kind;th
 // ---------- game state ----------
 let state='main',mode='normal',loc=0,player=null,enemies=[],boss=null,lasers=[],pickups=[],parts=[],score=0,kills=0,spawnT=0,elapsed=0,shake=0,msg='',msg2='',msgT=0,earned=0,awarded=0,tookHit=false;
 // Secret Rift: a portal token (5% per kill, at most one per sector) takes you there; you come back to the exact moment you left
-let inRift=false,riftSave=null,riftT=0,portalDropped=false,warpFx=0,glitchFx=0;const RIFT_TIME=45,PORTAL_CHANCE=.01,RIFT_HULL=3,KEEPER_HULL=4;
+let riftQueued=false,inRift=false,riftSave=null,riftT=0,portalDropped=false,warpFx=0,glitchFx=0;const RIFT_TIME=45,PORTAL_CHANCE=.01,RIFT_HULL=3,KEEPER_HULL=4;
 // Anti-camping: if the ship stays in one spot too long, an asteroid is aimed at that spot.
 let bnd={hold:0,ax:0,ay:0,x:300,warn:0,ast:null,cd:0};
 let stars=[];const K={};let btns=[],drag=null,lastTap=0;
@@ -460,7 +460,7 @@ function drawPin(){background();ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0
  ['1','2','3','4','5','6','7','8','9','C','0','OK'].forEach((k,i)=>{if(k=='OK')return;button(135+(i%3)*115,y+140+Math.floor(i/3)*95,100,80,k=='C'?'⌫':k,k=='C'?GREY:BLUE,26,()=>pinKey(k),!lock)})}
 
 function resetRound(){enemies=[];boss=null;lasers=[];pending=[];pickups=[];parts=[];kills=0;spawnT=.4;elapsed=0;shake=0;bnd={hold:0,ax:W/2,ay:H-150,x:W/2,warn:0,ast:null,cd:1.5}}
-function startGame(l,carry=false){loc=l;resetRound();tookHit=false;inRift=false;riftSave=null;portalDropped=false;warpFx=0;glitchFx=0;ensureDaily();
+function startGame(l,carry=false){loc=l;resetRound();tookHit=false;inRift=false;riftSave=null;riftQueued=false;portalDropped=false;warpFx=0;glitchFx=0;ensureDaily();
  if(!carry){score=0;awarded=0;player=new Player(mode=='hardcore')}else{player.x=W/2;player.y=H-150;player.bcd=0;player.bt=0;player.slow=0;player.hp=Math.min(player.max,player.hp+2)}
  say(mode=='sandbox'?`SANDBOX · ${LOC[l].n}`:`SECTOR ${l+1}: ${LOC[l].n}`,2.6,mode=='sandbox'?`Enemies from sectors 1–${maxOpen()+1}`:LOC[l].sub);state='playing'}
 function award(){earned=Math.floor((score-awarded)/10);awarded=score;prog.credits+=earned;prog.best=Math.max(prog.best,score);quest('earn',earned);quest('score',score);save()}
@@ -476,12 +476,12 @@ function killEnemy(e){const i=enemies.indexOf(e);if(i<0)return;enemies.splice(i,
  else if(e.kind=='striker'&&Math.random()<.15)drop(pick(['repair','beam']))}
 function hurt(d){if(!player.hit(d))return false;tookHit=true;boom(player.x,player.y,8,RED);shake=Math.max(shake,.22);vib(60);SFX.hurt();return true}
 function addGifts(n){prog.gifts+=n;if(prog.gifts>=GIFT_GOAL&&!owned(NOEL)){give(NOEL);say('NOEL UNLOCKED!',2.6,'Find it in your hangar');SFX.win()}save()}
-function collect(p){SFX.pick();quest('pick');if(p.kind=='portal'){enterRift();return}if(p.kind=='gift'){addGifts(1);if(!owned(NOEL))say(`GIFT ${prog.gifts}/${GIFT_GOAL}`,1.1);boom(p.x,p.y,12,RED)}
+function collect(p){SFX.pick();quest('pick');if(p.kind=='portal'){riftQueued=true;return}if(p.kind=='gift'){addGifts(1);if(!owned(NOEL))say(`GIFT ${prog.gifts}/${GIFT_GOAL}`,1.1);boom(p.x,p.y,12,RED)}
  else if(p.kind=='repair'){const o=player.hp;player.hp=Math.min(player.max,player.hp+1);say(player.hp>o?'+1 HULL':'HULL FULL',1.2);boom(p.x,p.y,10,GREEN)}
  else if(p.kind=='shield'){player.shield=SHIELD_TIME;say('SHIELD UP',1.2);boom(p.x,p.y,10,CYAN)}
  else if(p.kind=='nova'){player.nova=Math.min(2,player.nova+1);say('NOVA READY',1.4,'Tap the orange button');boom(p.x,p.y,12,ORANGE)}
  else{player.bcd=0;say('BEAM READY',1.2);boom(p.x,p.y,10,VIOLET)}}
-function enterRift(){riftSave={loc,enemies,boss,lasers,pickups,kills,spawnT,bnd,px:player.x,py:player.y,hp:player.hp,max:player.max};
+function enterRift(){riftSave={loc,enemies,boss,lasers,pickups:pickups.filter(p=>p.kind!='portal'),kills,spawnT,bnd,px:player.x,py:player.y,hp:player.hp,max:player.max};
  loc=RIFT;inRift=true;enemies=[];boss=null;lasers=[];pending=[];pickups=[];kills=0;spawnT=1.2;riftT=RIFT_TIME;bnd={hold:0,ax:player.x,ay:player.y,x:W/2,warn:0,ast:null,cd:2};
  player.max=RIFT_HULL;player.hp=RIFT_HULL;player.inv=1.2;warpFx=1;shake=.4;vib([40,40,90]);SFX.nova();say('THE RIFT',2.8,`Destroy ${LOC[RIFT].goal} enemies in ${RIFT_TIME}s · then face its keeper`)}
 function riftSpawn(){const r=Math.random();enemies.push(new Enemy(r<.16?'diver':r<.58?'striker':'scout',4,undefined,undefined,false,RIFT));spawnT=rand(.3,.58)}
@@ -551,6 +551,8 @@ function update(dt){elapsed+=dt;if(mode=='sandbox')quest('sand',dt);novaFx=Math.
  if(bnd.ast&&overlap(bnd.ast.box(),pb)){boom(bnd.ast.x,bnd.ast.y,12);bnd.ast=null;hurt(1)}
  if(boss&&boss.ba>0&&!boss.bhit&&Math.abs(player.x-boss.bx)<(pb.w/2+9)&&player.y>boss.y){boss.bhit=true;hurt(1)}
  pickups=pickups.filter(p=>{if(overlap(pb,p.box())){collect(p);return false}return p.y<H+40});
+ // enter the rift only after the pickup list is settled, so the used token is not saved with the moment you left
+ if(riftQueued){riftQueued=false;enterRift();return}
  parts.forEach(p=>p.update(dt));parts=parts.filter(p=>p.life>0);msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);
  if(player.hp<=0&&inRift){boom(player.x,player.y,30,'#b050ff');riftEnd(false);return}
  if(player.hp<=0){boom(player.x,player.y,40,CYAN);award();state='gameover';vib([80,50,120]);SFX.big();setTimeout(SFX.lose,600)}}
@@ -677,7 +679,7 @@ function drawPlaying(){ctx.save();if(shake>0)ctx.translate(rand(-6,6),rand(-4,4)
   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4+elapsed*2;ctx.beginPath();ctx.arc(player.x,player.y,r,a-.35,a+.35);ctx.strokeStyle=k>.75?'#ff5c3f':ORANGE;ctx.lineWidth=3;ctx.stroke()}
   ctx.globalAlpha=1}
  if(glitchFx>0){ctx.globalAlpha=Math.min(1,glitchFx)*.5;for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#b050ff':'#ffd54b';ctx.fillRect(rand(-40,W-100),rand(0,H),rand(80,260),rand(2,9))}ctx.globalAlpha=1}
- if(warpFx>0){const k=1-warpFx;ctx.fillStyle=`rgba(40,0,70,${warpFx*.75})`;ctx.fillRect(0,0,W,H);for(let i=0;i<4;i++)ring(player.x,player.y,40+k*600-i*70,`rgba(255,213,75,${warpFx*.8})`,6)}
+ if(warpFx>0){const k=1-warpFx;ctx.fillStyle=`rgba(40,0,70,${warpFx*.75})`;ctx.fillRect(0,0,W,H);for(let i=0;i<4;i++)ring(player.x,player.y,Math.max(0,40+k*600-i*70),`rgba(255,213,75,${warpFx*.8})`,6)}
  ctx.restore();drawHUD()}
 function overlay(title,sub,a){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(0,0,W,H);const y=MY+250;
  rr(55,y,490,400,22);ctx.fillStyle='#0d1b30';ctx.fill();ctx.strokeStyle=CYAN;ctx.lineWidth=2;ctx.stroke();
@@ -719,7 +721,9 @@ let last=performance.now(),ftAvg=16.7,qual=1,qualT=0;
 const MENUS=['main','play_menu','mode','sector','sandbox','hangar','daily','shop'],snow=[];
 function drawSnow(dt){if(!snow.length)for(let i=0;i<55;i++)snow.push({x:rand(0,W),y:rand(0,1300),r:rand(1.2,3.2),v:rand(25,70),p:rand(0,TAU)});
  ctx.fillStyle='rgba(255,255,255,.75)';for(const f of snow){f.y+=f.v*dt;f.p+=dt;if(f.y>H+5){f.y=-5;f.x=rand(0,W)}ctx.beginPath();ctx.arc(f.x+Math.sin(f.p)*8,f.y,f.r,0,TAU);ctx.fill()}}
-function frame(now){const ms=now-last,dt=Math.min(.04,ms/1000);last=now;
+// A drawing or update error must never freeze the game: skip that frame and keep going
+function frame(now){try{frameBody(now)}catch(e){console.error(e);try{ctx.restore();ctx.globalAlpha=1}catch(_){}}requestAnimationFrame(frame)}
+function frameBody(now){const ms=now-last,dt=Math.min(.04,ms/1000);last=now;
  if(state!==prevState){focusI=-1;prevState=state}
  if(holdT>=0){if(state!='main')holdT=-1;else{holdT+=dt;if(holdT>=HOLD)holdDone()}}pinErr=Math.max(0,pinErr-dt);
  if(state=='playing'&&!document.hidden){ftAvg=ftAvg*.96+Math.min(100,ms)*.04;qualT+=dt;
@@ -741,7 +745,7 @@ function frame(now){const ms=now-last,dt=Math.min(.04,ms/1000);last=now;
  ctx.restore();
  const cur=state=='playing'?'none':hoverB?'pointer':'default';if(wrap.style.cursor!==cur)wrap.style.cursor=cur;
  drawSide();
- requestAnimationFrame(frame)}
+ }
 
 function resize(){const base=Math.min(2,devicePixelRatio||1);DPR=Math.max(1,base*qual);const cw=innerWidth,ch=innerHeight;H=Math.round(clamp(W*ch/cw,900,1300));MY=(H-900)/2;S=Math.min(cw/W,ch/H);OX=(cw-W*S)/2;OY=(ch-H*S)/2;
  // the game canvas covers only the play area; the side layer covers the window
