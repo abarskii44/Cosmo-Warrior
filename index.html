@@ -41,8 +41,9 @@ const PAL=[{n:'AZURE',b:'#3782dc',d:'#122d5c'},{n:'CRIMSON',b:'#d23a46',d:'#5214
  {n:'VERONIKA',sub:'Sis Special Edition',sis:true,b:'#111116',d:'#5a0f28',edge:'#f4f4f8',glass:'#ffe3ee',eng:'#8a1538',flame:'#d81b60',gun:'#e8b4b8',tip:'#fff0f5',gun2:'#c9868f',tip2:'#ffd6e0',hearts:['#8a1538','#ffb3c7']},
  {n:'NEBULA',sub:'Rare',b:'#1fb5c9',d:'#5a1d7a',glass:'#ffb0f0',eng:'#ff5ad8',flame:'#ff7ae0',gun2:'#3fe0f0',tip2:'#ffffff',tip:'#ff9af0',price:4000},
  {n:'NOEL',sub:'Winter Limited Edition',event:true,b:'#eef3fa',d:'#c8202e',glass:'#8fe3b4',eng:'#ffd54b',flame:'#fff3c8',gun:'#d22a36',tip:'#ffd54b',gun2:'#2e9a5a',tip2:'#ffffff',flakes:'#5fc4ec'},
- {n:'OMEGA SLAYER',sub:'Legendary · beat OMEGA',reward:true,b:'#22080d',d:'#7a0f1c',edge:'#ff4a56',glass:'#ffc0c0',eng:'#ff3a4a',flame:'#ff8a3a',gun:'#ffd54b',tip:'#ffffff',gun2:'#ffd54b',tip2:'#ff3a4a'}];
-const SIS_PRICE=2500,NOEL=8,SLAYER=9,HORD=[0,1,2,3,4,7,8,5,6,9];
+ {n:'OMEGA SLAYER',sub:'Legendary · beat OMEGA',reward:true,b:'#22080d',d:'#7a0f1c',edge:'#ff4a56',glass:'#ffc0c0',eng:'#ff3a4a',flame:'#ff8a3a',gun:'#ffd54b',tip:'#ffffff',gun2:'#ffd54b',tip2:'#ff3a4a'},
+ {n:'RIFTWALKER',sub:'Secret · clear the Rift',secret:true,b:'#2a1446',d:'#c8901e',edge:'#ffd54b',glass:'#e8c8ff',eng:'#b050ff',flame:'#ffd54b',gun:'#b050ff',tip:'#ffd54b',gun2:'#ffd54b',tip2:'#e8c8ff',rift:true}];
+const SIS_PRICE=2500,NOEL=8,SLAYER=9,WALKER=10,HORD=[0,1,2,3,4,7,8,5,6,10,9];
 // Winter event: gifts drop from enemies; collect GIFT_GOAL to get NOEL free, or buy it. Gone after the event ends.
 const EV_START=new Date(2026,10,30),EV_END=new Date(2027,0,11),GIFT_GOAL=30,NOEL_PRICE=3500;
 
@@ -59,13 +60,16 @@ const LOC=[
  {n:'VOID ABYSS',sub:'Light bends. So do the rules.',sky:['#05030c','#0e0620'],neb:['90,40,160','60,20,110'],deco:'void',boss:'THE PHANTOM',bt:'phantom',goal:76,bc:['#5a3aa8','#a070ff'],bul:['#d070ff','208,112,255'],ec:['#8a4ac8','#5a5ab8'],star:'220,200,255',hint:'It vanishes and strikes from anywhere'},
  {n:'SOLAR STORM',sub:'Too close to the star',sky:['#1a0c02','#2a1404'],neb:['255,150,40','255,90,20'],deco:'sun',boss:'HELIOS ENGINE',bt:'helios',goal:84,bc:['#ffb02e','#ff6a1a'],bul:['#ffe066','255,224,102'],ec:['#d86a2a','#c8a03a'],star:'255,230,190',hint:'Weave through the spiral'},
  {n:'CRYSTAL CORE',sub:'The galaxy hums in here',sky:['#0a0614','#160a26'],neb:['255,90,200','80,220,255'],deco:'crystal',boss:'PRISM',bt:'prism',goal:92,bc:['#ff6ad5','#6ae8ff'],bul:['#ff9ae6','255,154,230'],ec:['#c05aa8','#5ab8d8'],star:'255,220,250',hint:'Its crystals block your shots — time them'},
- {n:'OMEGA CITADEL',sub:'The enemy homeworld. End it.',sky:['#0a0204','#1e0408'],neb:['200,20,40','120,10,30'],deco:'citadel',boss:'OMEGA',bt:'omega',goal:100,bc:['#3a0e16','#ff3a4a'],bul:['#ff3a4a','255,58,74'],ec:['#c8203a','#8a2a3a'],star:'255,200,200',hint:'Every attack you have seen. Good luck.'}
+ {n:'OMEGA CITADEL',sub:'The enemy homeworld. End it.',sky:['#0a0204','#1e0408'],neb:['200,20,40','120,10,30'],deco:'citadel',boss:'OMEGA',bt:'omega',goal:100,bc:['#3a0e16','#ff3a4a'],bul:['#ff3a4a','255,58,74'],ec:['#c8203a','#8a2a3a'],star:'255,200,200',hint:'Every attack you have seen. Good luck.'},
+ // secret sector, reached only through a portal token (index 10, never shown in the sector list)
+ {n:'THE RIFT',sub:'A secret place between the sectors',sky:['#0b0214','#1a0626'],neb:['255,190,60','190,60,255'],deco:'rift',boss:'RIFT KEEPER',bt:'keeper',goal:30,bc:['#2a1446','#ffd54b'],bul:['#ffd54b','255,213,75'],ec:['#e0a020','#b050ff'],star:'255,235,190',hint:'It blinks between worlds. Shoot when it appears'}
 ];
+const NSEC=10,RIFT=10;
 // Boss tuning (Dec 1): original attacks; HP grows +6% per level of PLASMA CORE and RAPID FIRE (max +60%)
 const BOSS_TEMPO=1,BOSS_BULLET=1,BOSS_HP_UP=.06;
 const bossHp=()=>1+BOSS_HP_UP*((prog.up.dmg||0)+(prog.up.fire||0));
-const BSIZE={warden:[176,84],ace:[150,90],inferno:[120,120],cryo:[130,130],mother:[190,100],titan:[190,90],phantom:[110,120],helios:[130,130],prism:[96,140],omega:[220,110]};
-const CAMP_TIME=[3,2.5,2,2,1.9,1.8,1.8,1.7,1.6,1.5],CAMP_RADIUS=70;
+const BSIZE={keeper:[130,130],warden:[176,84],ace:[150,90],inferno:[120,120],cryo:[130,130],mother:[190,100],titan:[190,90],phantom:[110,120],helios:[130,130],prism:[96,140],omega:[220,110]};
+const CAMP_TIME=[3,2.5,2,2,1.9,1.8,1.8,1.7,1.6,1.5,1.8],CAMP_RADIUS=70;
 const UPG=[{k:'fire',n:'RAPID FIRE',d:'Shoot 10% faster'},{k:'dmg',n:'PLASMA CORE',d:'+25% laser damage'},{k:'hull',n:'ARMOR PLATING',d:'+1 hull block'},{k:'beam',n:'BEAM CAPACITOR',d:'Beam recharges 1.2s faster'}];
 const COST=[150,350,700,1200,2000],UMAX=COST.length;
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -154,7 +158,7 @@ function killSfx(big){combo=comboT>0?combo+1:0;comboT=1.2;const k=2**(Math.min(c
 
 // soundtrack: synthwave loop Am–F–C–G; every sector has its own key and a faster tempo
 const CH=[[110,[220,261.63,329.63,440]],[87.31,[174.61,220,261.63,349.23]],[130.81,[261.63,329.63,392,523.25]],[98,[196,246.94,293.66,392]]];
-const KEY=[0,2,-3,-5,1,-2,4,-4,3,0];
+const KEY=[0,2,-3,-5,1,-2,4,-4,3,0,6];
 let mStep=0,mNext=0;
 function mt(f,t,dur,type,vol,dest,f2=f){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2!==f)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.02)}
@@ -205,6 +209,7 @@ function drawPlayer(cx,cy,pi,s,engine){
  for(const x of[-23,23]){line(cx+x*s,cy-24*s,cx+x*s,cy+8*s,p.gun2||'#af76ff',Math.max(2,4*s));circ(cx+x*s,cy-25*s,Math.max(2,3*s),p.tip2||VIOLET)}
  if(p.hearts)for(const x of[-44,44]){heart(cx+x*s,cy-4*s,7.5*s,p.hearts[1]);heart(cx+x*s,cy-4*s,5.5*s,p.hearts[0])}
  if(p.flakes)for(const x of[-44,44])flake(cx+x*s,cy-3*s,8*s,p.flakes,Math.max(1,1.8*s));
+ if(p.rift)for(const x of[-44,44]){ring(cx+x*s,cy-3*s,7*s,'#ffd54b',Math.max(1,2*s));circ(cx+x*s,cy-3*s,3.5*s,'#e8c8ff')}
  for(const[x,r]of[[-46,8],[0,10],[46,8]]){circ(cx+x*s,cy+24*s,(r+2)*s,edge);circ(cx+x*s,cy+24*s,r*s,p.eng||'#41b9f0');if(engine)line(cx+x*s,cy+30*s,cx+x*s,cy+rand(37,49)*s,p.flame||'#50cdff',Math.max(1,3*s))}
 }
 function drawEnemy(e){
@@ -225,6 +230,9 @@ function drawEnemy(e){
 // ---------- boss art: one look per sector ----------
 const WARDEN=[[[-95,-20],[-47,-42],[-18,-25],[0,-58],[18,-25],[47,-42],[95,-20],[82,33],[30,28],[0,52],[-30,28],[-82,33]],[[-88,-16],[-46,-35],[-23,-19],[-30,21],[-76,27]],[[88,-16],[46,-35],[23,-19],[30,21],[76,27]],[[0,-50],[-17,-18],[-20,23],[0,44],[20,23],[17,-18]]];
 const BOSS_ART={
+ keeper(b,c,f){glow(b.x,b.y,40,'190,80,255',.55);for(let i=0;i<3;i++){ctx.beginPath();const a=b.ph*(i%2?-1.4:1.1)+i;ctx.arc(b.x,b.y,62-i*12,a,a+4.2);ctx.strokeStyle=i%2?'#b050ff':'#ffd54b';ctx.lineWidth=6;ctx.stroke()}
+  circ(b.x,b.y,34,f?WHITE:c[0]);ctx.beginPath();ctx.ellipse(b.x,b.y,26,14,0,0,TAU);ctx.fillStyle='#fff3c8';ctx.fill();
+  const lx=player?clamp((player.x-b.x)/30,-9,9):0;circ(b.x+lx,b.y+2,10,c[1]);circ(b.x+lx,b.y+2,5,'#120020');for(let i=0;i<8;i++){const a=i*TAU/8+b.ph;circ(b.x+Math.cos(a)*72,b.y+Math.sin(a)*72,4,i%2?'#ffd54b':'#d58bff')}},
  warden(b,c,f){const s=1;fp(WARDEN[0],'#1e192d',b.x,b.y,s);fp(WARDEN[1],c[1],b.x,b.y,s);fp(WARDEN[2],c[1],b.x,b.y,s);fp(WARDEN[3],f?WHITE:c[0],b.x,b.y,s);
   circ(b.x,b.y-14,8,'#dc5aff');for(const x of[-70,-35,35,70])circ(b.x+x,b.y+18,3,RED)},
  ace(b,c,f){const s=2.1;glow(b.x,b.y-40,14,'125,255,207',.4);fp(VEC_O,'#10222a',b.x,b.y,s,-1);fp(VEC_I,f?WHITE:c[0],b.x,b.y,s,-1);
@@ -283,6 +291,8 @@ function background(){if(!bgC||bgC.loc!==loc||bgC.H!==H)buildBg();ctx.drawImage(
  if(L.deco=='wreck')for(const r of bgRocks){const c=Math.cos(r.rot),s=Math.sin(r.rot);path(AST.map(([x,y])=>[x*c-y*s,x*s+y*c]),r.x,r.y,r.s);ctx.fillStyle='#24201e';ctx.fill()}
  if(L.deco=='void'){for(let i=0;i<7;i++){ctx.beginPath();const a=t*.5+i*.9;ctx.arc(300,330,44+i*30,a,a+2.3);ctx.strokeStyle=`rgba(160,100,255,${.32-i*.04})`;ctx.lineWidth=5;ctx.stroke()}glow(300,330,30,'140,80,255',.4);circ(300,330,36,'#000');ring(300,330,38,'rgba(200,150,255,.7)',2)}
  if(L.deco=='sun')circ(70,-50,240+Math.sin(t*2)*12,'rgba(255,210,90,.09)');
+ if(L.deco=='rift'){for(let i=0;i<9;i++){ctx.beginPath();const a=-t*.7+i*.7;ctx.arc(300,H*.4,60+i*34,a,a+1.9);ctx.strokeStyle=i%2?`rgba(255,200,70,${.28-i*.025})`:`rgba(190,80,255,${.32-i*.025})`;ctx.lineWidth=6;ctx.stroke()}
+  glow(300,H*.4,40,'200,120,255',.5);circ(300,H*.4,40,'#05000a');ring(300,H*.4,42,'rgba(255,213,75,.8)',2)}
  if(L.deco=='crystal')for(let i=0;i<7;i++){const a=.5+.5*Math.sin(t*3+i*1.7),x=(i*173)%W+20,y=(i*311)%H+40;line(x-6*a,y,x+6*a,y,`rgba(255,220,250,${a})`,2);line(x,y-6*a,x,y+6*a,`rgba(255,220,250,${a})`,2)}
  if(L.deco=='citadel'){const y=(t*70)%H;ctx.fillStyle='rgba(255,40,60,.12)';ctx.fillRect(0,y,W,3)}
  stars.forEach(s=>s.draw(L.star))}
@@ -338,7 +348,7 @@ class Enemy{constructor(kind,level,x,y,fromBoss=false,src=loc){this.kind=kind;th
 
 // Each boss shares the basics (entry, health, beam, shield) and mixes its own attacks.
 class Boss{constructor(lv){const L=LOC[lv];this.t=L.bt;this.kind='boss';this.lv=lv;this.x=W/2;this.y=-140;this.ty=200;this.entered=false;this.ph=0;
-  this.max=Math.round(140*(1+.45*lv)*(this.t=='omega'?1.3:1)*bossHp());this.hp=this.max;this.val=0;this.fl=0;this.sh=0;
+  this.max=Math.round(140*(1+.45*lv)*(this.t=='omega'?1.3:this.t=='keeper'?.55:1)*bossHp());this.hp=this.max;this.val=0;this.fl=0;this.sh=0;
   this.bw=0;this.ba=0;this.bx=W/2;this.bhit=false;this.T={};this.a=0;this.alpha=1;this.inv=false;this.tp=0;this.tx=W/2;this.vol=0;this.mode=0;this.spin=0;[this.w,this.h]=BSIZE[this.t]}
  get rage(){return this.hp<this.max/2}
  box(){return{x:this.x,y:this.y,w:this.w,h:this.h}}
@@ -379,6 +389,7 @@ class Boss{constructor(lv){const L=LOC[lv];this.t=L.bt;this.kind='boss';this.lv=
    case'titan':this.sway(dt,120,.4);if(this.every('can',this.rage?.35:.55,dt)){this.vol++;this.fan(1,0,380,this.x+(this.vol%2?-80:80),this.y+24)}
     if(this.every('rock',this.rage?1.5:2.4,dt))enemies.push(new Enemy('rock',this.lv+1,this.x+rand(-60,60),this.y+50,true));break;
    case'phantom':this.teleport(dt,this.rage?2.2:3.2);this.aimed(dt);break;
+   case'keeper':this.teleport(dt,this.rage?2.8:3.8);if(this.tp==0){if(this.every('kr',this.rage?1.3:1.8,dt))this.ringShot(16,185,Math.random()*TAU,3);if(this.rage)this.spiral(dt);else this.aimed(dt)}break;
    case'helios':if(!this.beamTick(dt,7))this.sway(dt,80,.5);this.spiral(dt);break;
    case'prism':this.sway(dt,140,.5);this.a+=dt*(this.rage?2.2:1.4);
     if(this.every('ring',2,dt))this.ringShot(18,190,Math.random()*TAU,3);
@@ -410,9 +421,11 @@ class Particle{constructor(x,y,c){this.x=x;this.y=y;const a=Math.random()*TAU,s=
  update(dt){this.x+=this.vx*dt;this.y+=this.vy*dt;this.vx*=.98;this.vy*=.98;this.life-=dt}draw(){if(this.life>0)circ(this.x,this.y,this.life*5,this.c)}}
 
 class Pickup{constructor(x,y,kind){this.ax=x;this.x=x;this.y=y;this.kind=kind;this.ph=Math.random()*TAU}
- update(dt){this.ph+=dt*3.2;this.y+=115*dt;if((this.kind=='nova'||this.kind=='gift')&&player&&Math.hypot(player.x-this.x,player.y-this.y)<170){this.ax+=(player.x-this.ax)*Math.min(1,dt*4);this.y+=(player.y-this.y)*Math.min(1,dt*4)}this.x=this.ax+Math.sin(this.ph)*11}box(){return{x:this.x,y:this.y,w:30,h:30}}
+ update(dt){this.ph+=dt*3.2;this.y+=115*dt;if((this.kind=='nova'||this.kind=='gift'||this.kind=='portal')&&player&&Math.hypot(player.x-this.x,player.y-this.y)<170){this.ax+=(player.x-this.ax)*Math.min(1,dt*4);this.y+=(player.y-this.y)*Math.min(1,dt*4)}this.x=this.ax+Math.sin(this.ph)*11}box(){return{x:this.x,y:this.y,w:30,h:30}}
  draw(){const x=this.x,y=this.y;
-  if(this.kind=='gift'){glow(x,y,9,'255,80,90',.6);rr(x-14,y-10,28,24,4);ctx.fillStyle='#d8202e';ctx.fill();rr(x-16,y-15,32,8,3);ctx.fillStyle='#ff3a4a';ctx.fill();
+  if(this.kind=='portal'){glow(x,y,12,'190,80,255',.8);ring(x,y,16,'#ffd54b',3);
+   for(let i=0;i<3;i++){ctx.beginPath();const a=this.ph*1.6+i*TAU/3;ctx.arc(x,y,10,a,a+1.6);ctx.strokeStyle='#d58bff';ctx.lineWidth=3;ctx.stroke()}circ(x,y,4,'#fff3c8')}
+  else if(this.kind=='gift'){glow(x,y,9,'255,80,90',.6);rr(x-14,y-10,28,24,4);ctx.fillStyle='#d8202e';ctx.fill();rr(x-16,y-15,32,8,3);ctx.fillStyle='#ff3a4a';ctx.fill();
    ctx.fillStyle=YELLOW;ctx.fillRect(x-3,y-15,6,29);circ(x-6,y-18,5,YELLOW);circ(x+6,y-18,5,YELLOW);circ(x,y-16,3,'#fff3c8')}
   else if(this.kind=='shield'){glow(x,y,8,'74,235,255');fp(regular(6,15,Math.PI/6),'#0c3a4a',x,y);path(regular(6,15,Math.PI/6),x,y,1);ctx.strokeStyle=CYAN;ctx.lineWidth=2;ctx.stroke();
    fp([[0,-9],[8,-5],[7,4],[0,10],[-7,4],[-8,-5]],WHITE,x,y)}
@@ -423,6 +436,8 @@ class Pickup{constructor(x,y,kind){this.ax=x;this.x=x;this.y=y;this.kind=kind;th
 
 // ---------- game state ----------
 let state='main',mode='normal',loc=0,player=null,enemies=[],boss=null,lasers=[],pickups=[],parts=[],score=0,kills=0,spawnT=0,elapsed=0,shake=0,msg='',msg2='',msgT=0,earned=0,awarded=0,tookHit=false;
+// Secret Rift: a portal token (5% per kill, at most one per sector) takes you there; you come back to the exact moment you left
+let inRift=false,riftSave=null,riftT=0,portalDropped=false,warpFx=0,glitchFx=0;const RIFT_TIME=45,PORTAL_CHANCE=.01,RIFT_HULL=3,KEEPER_HULL=4;
 // Anti-camping: if the ship stays in one spot too long, an asteroid is aimed at that spot.
 let bnd={hold:0,ax:0,ay:0,x:300,warn:0,ast:null,cd:0};
 let stars=[];const K={};let btns=[],drag=null,lastTap=0;
@@ -431,7 +446,7 @@ const say=(m,t,m2='')=>{msg=m;msg2=m2;msgT=t};
 let devTaps=0,devT=0;const isOpen=i=>prog.dev||i<=prog.unlocked;
 // Developer mode: 5 quick taps on your own ship during a fight skip straight to the boss
 let shipTaps=0,shipT=0;
-function skipToBoss(){if(boss||mode=='sandbox')return;kills=Math.max(kills,LOC[loc].goal);enemies=[];lasers=lasers.filter(l=>l.friendly);bnd.warn=0;bnd.ast=null;bnd.hold=0;SFX.buy();vib([30,40,30])}
+function skipToBoss(){if(boss||mode=='sandbox'||inRift)return;kills=Math.max(kills,LOC[loc].goal);enemies=[];lasers=lasers.filter(l=>l.friendly);bnd.warn=0;bnd.ast=null;bnd.hold=0;SFX.buy();vib([30,40,30])}
 // Developer mode: hold the title for 3 s → PIN pad. Only a hash of the PIN is kept in the code. Holding again while DEV is on turns it off.
 const PIN_HASH=1950850666,PIN_LEN=6,HOLD=3;let holdT=-1,pinIn='',pinErr=0,pinFails=0,pinLock=0;
 const fnv=s=>{let h=0x811c9dc5;for(const c of new TextEncoder().encode(s)){h^=c;h=Math.imul(h,0x01000193)>>>0}return h};
@@ -445,7 +460,7 @@ function drawPin(){background();ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0
  ['1','2','3','4','5','6','7','8','9','C','0','OK'].forEach((k,i)=>{if(k=='OK')return;button(135+(i%3)*115,y+140+Math.floor(i/3)*95,100,80,k=='C'?'⌫':k,k=='C'?GREY:BLUE,26,()=>pinKey(k),!lock)})}
 
 function resetRound(){enemies=[];boss=null;lasers=[];pending=[];pickups=[];parts=[];kills=0;spawnT=.4;elapsed=0;shake=0;bnd={hold:0,ax:W/2,ay:H-150,x:W/2,warn:0,ast:null,cd:1.5}}
-function startGame(l,carry=false){loc=l;resetRound();tookHit=false;ensureDaily();
+function startGame(l,carry=false){loc=l;resetRound();tookHit=false;inRift=false;riftSave=null;portalDropped=false;warpFx=0;glitchFx=0;ensureDaily();
  if(!carry){score=0;awarded=0;player=new Player(mode=='hardcore')}else{player.x=W/2;player.y=H-150;player.bcd=0;player.bt=0;player.slow=0;player.hp=Math.min(player.max,player.hp+2)}
  say(mode=='sandbox'?`SANDBOX · ${LOC[l].n}`:`SECTOR ${l+1}: ${LOC[l].n}`,2.6,mode=='sandbox'?`Enemies from sectors 1–${maxOpen()+1}`:LOC[l].sub);state='playing'}
 function award(){earned=Math.floor((score-awarded)/10);awarded=score;prog.credits+=earned;prog.best=Math.max(prog.best,score);quest('earn',earned);quest('score',score);save()}
@@ -453,18 +468,32 @@ function boom(x,y,n=15,c=ORANGE){for(let i=0;i<n;i++)parts.push(new Particle(x,y
 function dmgEnemy(e,d){if(e===boss&&(e.sh>0||e.inv||!e.entered))return false;e.hp-=d;e.fl=.08;if(e.hp<=0){boom(e.x,e.y,e===boss?60:15);return true}return false}
 function killEnemy(e){const i=enemies.indexOf(e);if(i<0)return;enemies.splice(i,1);kills++;quest('kills');score+=e.val;killSfx(e.kind=='striker');if(combo>=2)say(`COMBO x${combo+1}`,.7);
  const goal=LOC[loc].goal,drop=k=>pickups.push(new Pickup(e.x,e.y,k));
- if(eventOn()&&!owned(NOEL)&&Math.random()<.1&&!pickups.some(p=>p.kind=='gift'))drop('gift');
+ if(!inRift&&!portalDropped&&!boss&&Math.random()<PORTAL_CHANCE){portalDropped=true;drop('portal')}
+ else if(eventOn()&&!owned(NOEL)&&Math.random()<.1&&!pickups.some(p=>p.kind=='gift'))drop('gift');
  else if(mode!='sandbox'&&!boss&&(kills==Math.floor(goal*.35)||kills==Math.floor(goal*.75)))drop('nova');
  else if(mode=='sandbox'&&Math.random()<.03)drop('nova');
  else if(Math.random()<.09&&player.shield<=0&&!pickups.some(p=>p.kind=='shield'))drop('shield');
  else if(e.kind=='striker'&&Math.random()<.15)drop(pick(['repair','beam']))}
 function hurt(d){if(!player.hit(d))return false;tookHit=true;boom(player.x,player.y,8,RED);shake=Math.max(shake,.22);vib(60);SFX.hurt();return true}
 function addGifts(n){prog.gifts+=n;if(prog.gifts>=GIFT_GOAL&&!owned(NOEL)){give(NOEL);say('NOEL UNLOCKED!',2.6,'Find it in your hangar');SFX.win()}save()}
-function collect(p){SFX.pick();quest('pick');if(p.kind=='gift'){addGifts(1);if(!owned(NOEL))say(`GIFT ${prog.gifts}/${GIFT_GOAL}`,1.1);boom(p.x,p.y,12,RED)}
+function collect(p){SFX.pick();quest('pick');if(p.kind=='portal'){enterRift();return}if(p.kind=='gift'){addGifts(1);if(!owned(NOEL))say(`GIFT ${prog.gifts}/${GIFT_GOAL}`,1.1);boom(p.x,p.y,12,RED)}
  else if(p.kind=='repair'){const o=player.hp;player.hp=Math.min(player.max,player.hp+1);say(player.hp>o?'+1 HULL':'HULL FULL',1.2);boom(p.x,p.y,10,GREEN)}
  else if(p.kind=='shield'){player.shield=SHIELD_TIME;say('SHIELD UP',1.2);boom(p.x,p.y,10,CYAN)}
  else if(p.kind=='nova'){player.nova=Math.min(2,player.nova+1);say('NOVA READY',1.4,'Tap the orange button');boom(p.x,p.y,12,ORANGE)}
  else{player.bcd=0;say('BEAM READY',1.2);boom(p.x,p.y,10,VIOLET)}}
+function enterRift(){riftSave={loc,enemies,boss,lasers,pickups,kills,spawnT,bnd,px:player.x,py:player.y,hp:player.hp,max:player.max};
+ loc=RIFT;inRift=true;enemies=[];boss=null;lasers=[];pending=[];pickups=[];kills=0;spawnT=1.2;riftT=RIFT_TIME;bnd={hold:0,ax:player.x,ay:player.y,x:W/2,warn:0,ast:null,cd:2};
+ player.max=RIFT_HULL;player.hp=RIFT_HULL;player.inv=1.2;warpFx=1;shake=.4;vib([40,40,90]);SFX.nova();say('THE RIFT',2.8,`Destroy ${LOC[RIFT].goal} enemies in ${RIFT_TIME}s · then face its keeper`)}
+function riftSpawn(){const r=Math.random();enemies.push(new Enemy(r<.16?'diver':r<.58?'striker':'scout',4,undefined,undefined,false,RIFT));spawnT=rand(.3,.58)}
+function riftEnd(win){const R=riftSave;inRift=false;riftSave=null;loc=R.loc;enemies=R.enemies;boss=R.boss;lasers=R.lasers;pending=[];pickups=R.pickups;kills=R.kills;spawnT=Math.max(R.spawnT,1);
+ bnd=R.bnd;bnd.ast=null;bnd.warn=0;bnd.hold=0;bnd.cd=2;player.x=R.px;player.y=R.py;player.max=R.max;warpFx=1;shake=.4;
+ // nothing waits right on top of you when you come back
+ lasers=lasers.filter(l=>l.friendly||Math.hypot(l.x-player.x,l.y-player.y)>170);enemies=enemies.filter(e=>Math.hypot(e.x-player.x,e.y-player.y)>130);
+ if(win){player.hp=R.hp;player.shield=SHIELD_TIME;player.inv=1.5;score+=3000;
+  if(!owned(WALKER)){give(WALKER);say('RIFTWALKER UNLOCKED!',3.2,'The Rift chose you · find it in your hangar')}else{prog.credits+=300;say('RIFT CLEARED',2.6,'+300 ◆ · back where you left')}
+  save();vib([40,60,40]);SFX.win()}
+ else{player.hp=Math.max(1,R.hp-2);player.bcd=player.bmax;player.bt=0;player.slow=2.5;player.inv=1.5;glitchFx=2.5;
+  say('THE RIFT SPAT YOU OUT',2.8,'−2 hull · beam drained · rift sickness');vib([90,40,90]);SFX.hurt()}}
 // Energy nova: a blast around the ship that destroys nearby enemies and wipes enemy bullets
 const NOVA_R=260,SHIELD_TIME=6;let novaFx=0,novaX=0,novaY=0;
 function nova(){if(!player||player.nova<=0||state!='playing')return;player.nova--;quest('nova');novaFx=.55;novaX=player.x;novaY=player.y;shake=.35;vib([50,30,80]);SFX.nova();
@@ -472,9 +501,9 @@ function nova(){if(!player||player.nova<=0||state!='playing')return;player.nova-
  if(bnd.ast&&Math.hypot(bnd.ast.x-player.x,bnd.ast.y-player.y)<NOVA_R){boom(bnd.ast.x,bnd.ast.y,12);bnd.ast=null}
  for(const e of[...enemies])if(Math.hypot(e.x-player.x,e.y-player.y)<NOVA_R&&dmgEnemy(e,30))killEnemy(e);
  if(boss&&Math.hypot(boss.x-player.x,boss.y-player.y)<NOVA_R+boss.w/2&&dmgEnemy(boss,40))winLevel()}
-function winLevel(){score+=2500+500*loc;boss=null;lasers=lasers.filter(l=>l.friendly);if(mode=='normal')prog.unlocked=Math.max(prog.unlocked,Math.min(LOC.length-1,loc+1));
+function winLevel(){if(inRift){boss=null;riftEnd(true);return}score+=2500+500*loc;boss=null;lasers=lasers.filter(l=>l.friendly);if(mode=='normal')prog.unlocked=Math.max(prog.unlocked,Math.min(NSEC-1,loc+1));
  quest('boss');if(!tookHit)quest('flaw');if(eventOn()&&!owned(NOEL))addGifts(3);
- if(loc==LOC.length-1&&!owned(SLAYER)){give(SLAYER);setTimeout(()=>say('OMEGA SLAYER UNLOCKED!',3,'A legendary ship waits in your hangar'),900)}
+ if(loc==NSEC-1&&!owned(SLAYER)){give(SLAYER);setTimeout(()=>say('OMEGA SLAYER UNLOCKED!',3,'A legendary ship waits in your hangar'),900)}
  award();state='victory';vib([40,60,40]);SFX.big();setTimeout(SFX.win,500)}
 
 function updateBoundary(dt){
@@ -488,7 +517,7 @@ function updateBoundary(dt){
 
 // Before the boss: gentler waves (fewer strikers/divers, slower spawns, weaker enemies)
 // Sandbox: every enemy comes from a random sector you have opened, so they arrive mixed
-const maxOpen=()=>prog.dev?LOC.length-1:Math.min(prog.unlocked,LOC.length-1);
+const maxOpen=()=>prog.dev?NSEC-1:Math.min(prog.unlocked,NSEC-1);
 function spawnEnemy(){const src=mode=='sandbox'?Math.floor(Math.random()*(maxOpen()+1)):loc;
  const r=Math.random(),dv=src>=3?.05+.01*src:0,sk=Math.min(.35+.02*src,.15+elapsed/200+.03*src);
  enemies.push(new Enemy(r<dv?'diver':r<dv+sk?'striker':'scout',1+Math.floor(src*.6)+Math.floor(kills/15),undefined,undefined,false,src));
@@ -496,7 +525,13 @@ function spawnEnemy(){const src=mode=='sandbox'?Math.floor(Math.random()*(maxOpe
 
 function update(dt){elapsed+=dt;if(mode=='sandbox')quest('sand',dt);novaFx=Math.max(0,novaFx-dt);comboT=Math.max(0,comboT-dt);player.update(dt);updateBoundary(dt);player.shoot();
  const L=LOC[loc];
- if(mode=='sandbox'||(!boss&&kills<L.goal)){spawnT-=dt;if(spawnT<=0)spawnEnemy()}
+ warpFx=Math.max(0,warpFx-dt*1.4);glitchFx=Math.max(0,glitchFx-dt);
+ if(inRift&&!boss){riftT-=dt;spawnT-=dt;if(spawnT<=0)riftSpawn();
+  if(kills>=L.goal){enemies.forEach(e=>boom(e.x,e.y));enemies=[];lasers=lasers.filter(l=>l.friendly);player.max=KEEPER_HULL;player.hp=KEEPER_HULL;
+   boss=new Boss(RIFT);say(L.boss,3,'Hull restored to 4 · '+L.hint);vib(80);SFX.boss()}
+  else if(riftT<=0){riftEnd(false);return}}
+ else if(inRift){}
+ else if(mode=='sandbox'||(!boss&&kills<L.goal)){spawnT-=dt;if(spawnT<=0)spawnEnemy()}
  else if(!boss&&!enemies.length){boss=new Boss(loc);say(L.boss,3,L.hint);vib(80);SFX.boss()}
  enemies.forEach(e=>e.update(dt));if(boss)boss.update(dt);pickups.forEach(p=>p.update(dt));lasers.forEach(l=>l.update(dt));
  if(pending.length){lasers=lasers.concat(pending);pending=[]}
@@ -517,6 +552,7 @@ function update(dt){elapsed+=dt;if(mode=='sandbox')quest('sand',dt);novaFx=Math.
  if(boss&&boss.ba>0&&!boss.bhit&&Math.abs(player.x-boss.bx)<(pb.w/2+9)&&player.y>boss.y){boss.bhit=true;hurt(1)}
  pickups=pickups.filter(p=>{if(overlap(pb,p.box())){collect(p);return false}return p.y<H+40});
  parts.forEach(p=>p.update(dt));parts=parts.filter(p=>p.life>0);msgT=Math.max(0,msgT-dt);shake=Math.max(0,shake-dt);
+ if(player.hp<=0&&inRift){boom(player.x,player.y,30,'#b050ff');riftEnd(false);return}
  if(player.hp<=0){boom(player.x,player.y,40,CYAN);award();state='gameover';vib([80,50,120]);SFX.big();setTimeout(SFX.lose,600)}}
 
 // ---------- UI ----------
@@ -543,7 +579,7 @@ function drawMain(){background();const y=MY;soundBtn();
  if(eventOn()){const ev=owned(NOEL)?'WINTER EVENT · NOEL is yours!':`WINTER EVENT · gifts ${Math.min(prog.gifts,GIFT_GOAL)}/${GIFT_GOAL} → free NOEL ship`;
   label(ev,17,W/2,y+650,'#ff8a94',true)}
  label(`BEST SCORE  ${String(prog.best).padStart(6,'0')}`,20,W/2,y+690,YELLOW,true);credits(y+725);
- label(prog.dev?'Developer mode: all sectors open':`Sectors unlocked: ${prog.unlocked+1} / ${LOC.length}`,18,W/2,y+760,prog.dev?YELLOW:GREY,true);
+ label(prog.dev?'Developer mode: all sectors open':`Sectors unlocked: ${prog.unlocked+1} / ${NSEC}`,18,W/2,y+760,prog.dev?YELLOW:GREY,true);
  if(desk){label('Mouse or WASD to fly · auto-fire · Click / Space = beam',16,W/2,y+810,GREY);label('Right-click / E = nova · Esc = pause · F = fullscreen · Enter = play',16,W/2,y+835,GREY)}
  else label('Drag to fly · auto-fire · tap ⚡ for beam',17,W/2,y+825,GREY)}
 function drawPlayMenu(){background();back('main');text('PLAY',42,W/2,MY+120);label('Choose a game mode',19,W/2,MY+165);
@@ -552,7 +588,7 @@ function drawPlayMenu(){background();back('main');text('PLAY',42,W/2,MY+120);lab
 function drawMode(){background();back('play_menu');text('DIFFICULTY',38,W/2,MY+120);label('Choose the rules for this run',19,W/2,MY+165);
  card(75,MY+260,450,120,'NORMAL','Pick a sector. Progress saves after every boss',CYAN,()=>{mode='normal';state='sector'});
  card(75,MY+410,450,120,'HARDCORE','Less hull. All 10 sectors in one life',RED,()=>{mode='hardcore';startGame(0)})}
-function sectorGrid(sub,pickFn){LOC.forEach((L,i)=>{const x=40+(i%2)*265,y=MY+190+(i>>1)*124,open=isOpen(i);
+function sectorGrid(sub,pickFn){LOC.slice(0,NSEC).forEach((L,i)=>{const x=40+(i%2)*265,y=MY+190+(i>>1)*124,open=isOpen(i);
   rr(x,y,255,110,16);ctx.fillStyle=open?L.sky[1]:'#080c15';ctx.fill();ctx.strokeStyle=open?(i==prog.unlocked&&!prog.dev?YELLOW:CYAN):'#2d3748';ctx.lineWidth=2;ctx.stroke();
   text(String(i+1),24,x+30,y+56,open?YELLOW:'#4b5669');label(open?L.n:'LOCKED',19,x+58,y+42,open?WHITE:'#4b5669',true,'left');
   label(open?sub(L):`Beat sector ${i}`,16,x+58,y+72,open?GREY:'#4b5669',false,'left');
@@ -564,7 +600,7 @@ function drawSandboxSel(){background();back('play_menu');text('SANDBOX',36,W/2,M
 let hIdx=0;
 const evLeft=()=>{const d=Math.ceil((EV_END-Date.now())/864e5);return d>1?`${d} days left`:'last day!'};
 function drawHangar(){background();back('main');text('SHIPS',40,W/2,MY+110);credits(MY+150);
- const P=PAL[hIdx],own=owned(hIdx),acc=P.sis?'#ff9ccc':P.event?'#ff6a74':P.reward?'#ff4a56':P.price>=4000?VIOLET:CYAN;
+ const P=PAL[hIdx],own=owned(hIdx),acc=P.sis?'#ff9ccc':P.event?'#ff6a74':P.secret?'#d58bff':P.reward?'#ff4a56':P.price>=4000?VIOLET:CYAN;
  rr(45,MY+190,510,420,22);ctx.fillStyle=P.sis?'rgba(40,10,24,.88)':P.event?'rgba(30,12,18,.88)':P.reward?'rgba(26,6,10,.9)':'rgba(11,23,40,.85)';ctx.fill();ctx.strokeStyle=acc;ctx.lineWidth=2;ctx.stroke();
  drawPlayer(W/2,MY+390,hIdx,2.1,true);
  const tag=(t,c)=>{rr(W/2-80,MY+210,160,34,10);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fill();text(t,13,W/2,MY+228,c)};
@@ -580,6 +616,7 @@ function drawHangar(){background();back('main');text('SHIPS',40,W/2,MY+110);cred
    const k=Math.min(1,prog.gifts/GIFT_GOAL);rr(165,MY+700,270,12,6);ctx.fillStyle='#2a1a20';ctx.fill();rr(165,MY+700,Math.max(12,270*k),12,6);ctx.fillStyle='#ff4a56';ctx.fill();
    label(`or collect gifts: ${Math.min(prog.gifts,GIFT_GOAL)}/${GIFT_GOAL} · ${evLeft()}`,16,W/2,MY+726,'#ff9aa2',true)}
   else{button(165,MY+630,270,60,'EVENT ENDED',GREY,16,null,false);label('Only pilots from Winter 2026 have it',16,W/2,MY+708,GREY,true)}}
+ else if(P.secret){button(165,MY+630,270,60,'SECRET',GREY,16,null,false);label('Rare portal tokens drop from enemies…',17,W/2,MY+708,'#d58bff',true)}
  else if(P.reward){button(165,MY+630,270,60,'BEAT OMEGA',GREY,16,null,false);label('Clear sector 10 to unlock',17,W/2,MY+708,'#ff8a94',true)}
  else buy(P.price,()=>give(hIdx),null,YELLOW);
  button(165,MY+750,270,58,'DONE',YELLOW,19,()=>state='main')}
@@ -616,7 +653,9 @@ function drawHUD(){text(`SCORE ${String(score).padStart(6,'0')}`,20,20,34,WHITE,
  if(eventOn()&&!owned(NOEL)){const gx=30,gy=90;rr(gx-9,gy-6,18,15,3);ctx.fillStyle='#d8202e';ctx.fill();ctx.fillStyle=YELLOW;ctx.fillRect(gx-2,gy-9,4,18);label(`${prog.gifts}/${GIFT_GOAL}`,16,gx+16,gy,'#ff9aa2',true,'left')}
  rr(W-66,16,48,46,12);ctx.fillStyle='rgba(14,28,49,.8)';ctx.fill();ctx.strokeStyle=GREY;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=WHITE;ctx.fillRect(W-50,29,6,20);ctx.fillRect(W-40,29,6,20);
  const pw=Math.min(18,190/player.max);for(let i=0;i<player.max;i++){rr(W-84-player.max*pw+i*pw,26,pw-4,14,3);ctx.fillStyle=i<player.hp?GREEN:'#283344';ctx.fill()}
- if(mode!='sandbox'&&!boss)label(`BOSS IN ${Math.max(0,LOC[loc].goal-kills)}`,18,W-84,62,YELLOW,true,'right');
+ if(inRift&&!boss){label(`RIFT ${kills}/${LOC[RIFT].goal}`,18,W-84,62,'#d58bff',true,'right');label(`THE RIFT · ${Math.ceil(riftT)}s`,16,W/2,110,riftT<10?RED:'#ffd54b',true);
+  rr(110,124,380,12,6);ctx.fillStyle='#221e34';ctx.fill();rr(110,124,380*Math.max(0,riftT)/RIFT_TIME,12,6);ctx.fillStyle=riftT<10?RED:'#b050ff';ctx.fill()}
+ else if(mode!='sandbox'&&!boss)label(`BOSS IN ${Math.max(0,LOC[loc].goal-kills)}`,18,W-84,62,YELLOW,true,'right');
  {const nx=W-74,ny=H-196,on=player.nova>0;circ(nx,ny,34,on?'rgba(150,70,10,.8)':'rgba(20,24,40,.6)');ring(nx,ny,34,on?ORANGE:'#3a4258',3);
   for(let i=0;i<8;i++){const a=i*TAU/8+(on?elapsed*2:0),r=i%2?9:15;line(nx,ny,nx+Math.cos(a)*r,ny+Math.sin(a)*r,on?YELLOW:'#3a4258',3)}
   if(on){circ(nx+24,ny-24,11,ORANGE);text(String(player.nova),13,nx+24,ny-23,'#1a0a00')}
@@ -637,6 +676,8 @@ function drawPlaying(){ctx.save();if(shake>0)ctx.translate(rand(-6,6),rand(-4,4)
  if(state=='playing'&&bnd.warn<=0&&k>.4){const r=70-40*k;ctx.globalAlpha=Math.min(1,(k-.4)/.3);
   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4+elapsed*2;ctx.beginPath();ctx.arc(player.x,player.y,r,a-.35,a+.35);ctx.strokeStyle=k>.75?'#ff5c3f':ORANGE;ctx.lineWidth=3;ctx.stroke()}
   ctx.globalAlpha=1}
+ if(glitchFx>0){ctx.globalAlpha=Math.min(1,glitchFx)*.5;for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#b050ff':'#ffd54b';ctx.fillRect(rand(-40,W-100),rand(0,H),rand(80,260),rand(2,9))}ctx.globalAlpha=1}
+ if(warpFx>0){const k=1-warpFx;ctx.fillStyle=`rgba(40,0,70,${warpFx*.75})`;ctx.fillRect(0,0,W,H);for(let i=0;i<4;i++)ring(player.x,player.y,40+k*600-i*70,`rgba(255,213,75,${warpFx*.8})`,6)}
  ctx.restore();drawHUD()}
 function overlay(title,sub,a){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(0,0,W,H);const y=MY+250;
  rr(55,y,490,400,22);ctx.fillStyle='#0d1b30';ctx.fill();ctx.strokeStyle=CYAN;ctx.lineWidth=2;ctx.stroke();
@@ -666,9 +707,9 @@ function drawSide(){if(!bgC)return;const cw=innerWidth,ch=innerHeight,L=LOC[loc]
   text('CONTROLS',fs(20),lx,cy-170*k,CYAN);
   rows.forEach(([a,b],i)=>{const y=cy-115*k+i*52*k;label(a,fs(14),lx,y,YELLOW,true);label(b,fs(17),lx,y+20*k,WHITE,true)});
   text(inRun?(mode=='sandbox'?'SANDBOX':`SECTOR ${loc+1}`):'COSMO WARRIOR',fs(18),rx,cy-120*k,CYAN);
-  if(inRun){label(L.n,fs(18),rx,cy-88*k,WHITE,true);if(mode!='sandbox')label(boss?`Boss: ${L.boss}`:`Boss in ${Math.max(0,L.goal-kills)} kills`,fs(16),rx,cy-62*k,GREY,true)}
+  if(inRun){label(L.n,fs(18),rx,cy-88*k,WHITE,true);if(inRift)label(boss?`Secret boss: ${L.boss}`:`Secret sector · ${kills}/${L.goal}`,fs(16),rx,cy-62*k,'#d58bff',true);else if(mode!='sandbox')label(boss?`Boss: ${L.boss}`:`Boss in ${Math.max(0,L.goal-kills)} kills`,fs(16),rx,cy-62*k,GREY,true)}
   label(`BEST  ${String(prog.best).padStart(6,'0')}`,fs(17),rx,cy-10*k,YELLOW,true);label(prog.dev?'◆ ∞ (DEV)':`◆ ${prog.credits}`,fs(17),rx,cy+18*k,YELLOW,true);
-  label(`Sectors open: ${prog.dev?LOC.length:prog.unlocked+1} / ${LOC.length}`,fs(15),rx,cy+46*k,GREY,true)}
+  label(`Sectors open: ${prog.dev?NSEC:prog.unlocked+1} / ${NSEC}`,fs(15),rx,cy+46*k,GREY,true)}
  ctx=old}
 
 // ---------- loop ----------
@@ -691,7 +732,7 @@ function frame(now){const ms=now-last,dt=Math.min(.04,ms/1000);last=now;
  if(eventOn()&&MENUS.includes(state))drawSnow(dt);
  if(state=='paused'){overlay('PAUSED',desk?'Esc or Enter to continue':'Take a breath, pilot',['CONTINUE',()=>state='playing']);soundBtn()}
  if(state=='gameover')overlay('SHIP DESTROYED',`Score ${score} · Sector ${loc+1}`,['RETRY',()=>startGame(mode=='hardcore'?0:loc)]);
- if(state=='victory'){const nx=loc+1<LOC.length;overlay(nx?'SECTOR CLEARED':'GALAXY SAVED!',`Score ${score}`,nx?['NEXT SECTOR',()=>startGame(loc+1,mode=='hardcore')]:['PLAY AGAIN',()=>startGame(mode=='hardcore'?0:loc)])}
+ if(state=='victory'){const nx=loc+1<NSEC;overlay(nx?'SECTOR CLEARED':'GALAXY SAVED!',`Score ${score}`,nx?['NEXT SECTOR',()=>startGame(loc+1,mode=='hardcore')]:['PLAY AGAIN',()=>startGame(mode=='hardcore'?0:loc)])}
  // hover (mouse) or keyboard focus: a yellow frame around the button
  const nl=navList();hoverB=mouse&&state!='playing'?[...btns].reverse().find(b=>!b.hidden&&inB(b,mouse)):null;
  const hb=hoverB||(focusI>=0&&nl.length?nl[focusI%nl.length]:null);
